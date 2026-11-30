@@ -63,7 +63,9 @@ def main(out_dir="out"):
     quote, author = QUOTES[order[idx]]
     img = render(photo(f"upwell-phone-{today.isoformat()}"), quote, author)
     out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
-    img.save(out / "today.jpg", quality=90, optimize=True, progressive=True)
+    img.save(out / "today.jpg", quality=90, optimize=True)  # baseline JPEG: iOS shows progressive ones as white
+    # iPhone-native size (iPhone 14/15/16 Pro Max class); smaller files set reliably via Shortcuts.
+    img.resize((1290, 2796), Image.LANCZOS).save(out / "iphone.jpg", quality=92, optimize=True)
     (out / "today.txt").write_text(f"{today.isoformat()}\n{quote}\n{author}\n")
     print(today, "-", quote, "-", author)
 

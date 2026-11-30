@@ -5,7 +5,7 @@ Apple doesn't let apps change the wallpaper on their own, so on iPhone Upwell Ev
 Today's wallpaper always lives at this link:
 
 ```
-https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily/today.jpg
+https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily/iphone.jpg
 ```
 
 ## 1. Make the shortcut

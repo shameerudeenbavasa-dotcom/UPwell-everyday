@@ -30,6 +30,6 @@ jobs:
           git init -q -b daily
           git config user.name "upwell-bot"
           git config user.email "upwell-bot@users.noreply.github.com"
-          git add today.jpg today.txt
+          git add today.jpg iphone.jpg today.txt
           git commit -qm "Wallpaper for $(head -1 today.txt)"
           git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" daily
