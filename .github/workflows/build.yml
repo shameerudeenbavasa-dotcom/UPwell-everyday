@@ -80,6 +80,10 @@ jobs:
           if [ -n "$KS_B64" ]; then echo "$KS_B64" | base64 -d > android/app/upwell.keystore; fi
           gradle -p android assembleRelease
           mkdir -p dist && cp android/app/build/outputs/apk/release/app-release.apk dist/UpwellEveryday.apk
+          SIGNER=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          CERT=$("$SIGNER" verify --print-certs dist/UpwellEveryday.apk | grep -m1 "certificate DN")
+          echo "::notice title=APK signed by::$CERT"
+          if [ -n "$KS_B64" ] && echo "$CERT" | grep -q "Android Debug"; then echo "::error::Signing key secret set but APK is debug-signed"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: UpwellEveryday.apk
