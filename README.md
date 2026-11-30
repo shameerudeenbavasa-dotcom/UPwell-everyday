@@ -19,6 +19,12 @@ Get the latest installers from the [Releases page](https://github.com/shameerude
   3. Allow it to control **System Events** when asked. Today's wallpaper appears, and it updates every morning by itself.
   4. To remove it, drag the app to the Trash (it stops running once the app is gone).
 
+- **Android:** `UpwellEveryday.apk`. Open it on your phone and allow "Install unknown apps" for your browser or Files app when asked. Open **Upwell Everyday** once; it sets today's wallpaper and then changes it every morning by itself.
+- **iPhone:** no app needed. Follow the 2-minute Shortcuts setup in [phone/IPHONE.md](phone/IPHONE.md).
+
+Phone wallpapers (2160×4680) are made fresh every day by GitHub Actions and published at
+`https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily/today.jpg`.
+
 ## Install from source
 
 ### macOS

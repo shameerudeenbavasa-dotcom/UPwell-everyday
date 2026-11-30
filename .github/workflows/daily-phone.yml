@@ -1,0 +1,35 @@
+name: Daily phone wallpaper
+
+on:
+  schedule:
+    - cron: "0 19 * * *"   # 00:30 India time, ready well before 07:00
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["phone/**", ".github/workflows/daily-phone.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  make:
+    runs-on: macos-latest   # has the Georgia font used for the quotes
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pillow certifi
+      - name: Make today's wallpaper (for tomorrow's date in India time)
+        run: |
+          DAY=$(TZ=Asia/Kolkata date -v+1H +%F)
+          python phone/make_phone_wallpaper.py out "$DAY"
+      - name: Publish to the 'daily' branch
+        run: |
+          cd out
+          git init -q -b daily
+          git config user.name "upwell-bot"
+          git config user.email "upwell-bot@users.noreply.github.com"
+          git add today.jpg today.txt
+          git commit -qm "Wallpaper for $(head -1 today.txt)"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" daily
