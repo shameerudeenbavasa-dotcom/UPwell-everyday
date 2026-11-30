@@ -1,0 +1,71 @@
+package com.upwelleveryday.app
+
+import android.app.Activity
+import android.content.Context
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.widget.Button
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import java.time.LocalDate
+
+class MainActivity : Activity() {
+    private lateinit var status: TextView
+    private lateinit var button: Button
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val dp = resources.displayMetrics.density
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding((32 * dp).toInt(), (48 * dp).toInt(), (32 * dp).toInt(), (48 * dp).toInt())
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(Color.parseColor("#1B2F6B"), Color.parseColor("#6B4E8C"), Color.parseColor("#E5735A"))
+            )
+        }
+        root.addView(ImageView(this).apply { setImageResource(R.mipmap.ic_launcher) },
+            LinearLayout.LayoutParams((120 * dp).toInt(), (120 * dp).toInt()))
+        root.addView(text("Upwell Everyday", 28f, true))
+        root.addView(text("A new 4K wallpaper with a motivational quote, every morning at 7:00.", 15f, false))
+        status = text("", 16f, false).apply { setPadding(0, (32 * dp).toInt(), 0, (32 * dp).toInt()) }
+        root.addView(status)
+        button = Button(this).apply {
+            text = "Set today's wallpaper now"
+            setOnClickListener { applyNow() }
+        }
+        root.addView(button)
+        setContentView(root)
+
+        Wallpaper.schedule(this)
+        val prefs = getSharedPreferences("upwell", Context.MODE_PRIVATE)
+        if (prefs.getString("lastDate", null) == LocalDate.now().toString()) {
+            status.text = "Today's quote:\n\n${prefs.getString("lastQuote", "")}"
+        } else {
+            applyNow()
+        }
+    }
+
+    private fun text(s: String, size: Float, bold: Boolean) = TextView(this).apply {
+        text = s; textSize = size; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+        if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setPadding(0, 16, 0, 0)
+    }
+
+    private fun applyNow() {
+        button.isEnabled = false
+        status.text = "Downloading today's wallpaper…"
+        Thread {
+            val msg = try {
+                "Wallpaper set! Today's quote:\n\n" + Wallpaper.apply(this)
+            } catch (e: Exception) {
+                "Couldn't get today's wallpaper (${e.message}). Check your internet and try again."
+            }
+            runOnUiThread { status.text = msg; button.isEnabled = true }
+        }.start()
+    }
+}
