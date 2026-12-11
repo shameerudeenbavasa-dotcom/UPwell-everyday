@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Upwell Everyday — 4K wallpapers with motivational quotes (macOS + Windows).
 
-Every week it downloads 7 new 3840x2160 photos (Picsum / Unsplash photographers),
+Every week it downloads 7 new 3840x2160 photos (from Unsplash),
 overlays a motivational quote on each, and sets today's one as your desktop wallpaper.
 
 Usage:
@@ -17,6 +17,7 @@ import ssl
 import subprocess
 import sys
 import textwrap
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -98,17 +99,81 @@ def ssl_context():
         return ssl.create_default_context()
 
 
-def download_photo(seed: str) -> Image.Image:
-    # Picsum serves Unsplash photographs cropped/resized to exactly 3840x2160 (4K UHD).
-    url = f"https://picsum.photos/seed/{seed}/{W}/{H}.jpg"
-    req = urllib.request.Request(url, headers={"User-Agent": "UpwellEveryday/1.0"})
-    with urllib.request.urlopen(req, timeout=60, context=ssl_context()) as r:
-        tmp = WEEK_DIR / "_dl.jpg"
-        tmp.write_bytes(r.read())
+UNSPLASH_QUERY = "nature,landscape,mountains,ocean,sky"
+UA = {"User-Agent": "UpwellEveryday/1.0"}
+
+
+def unsplash_key() -> str:
+    """Access key from $UNSPLASH_ACCESS_KEY, then <data dir>/unsplash_key.txt, then the build."""
+    key = os.environ.get("UNSPLASH_ACCESS_KEY", "").strip()
+    if not key:
+        try:
+            key = (DATA / "unsplash_key.txt").read_text().strip()
+        except OSError:
+            pass
+    if not key:
+        try:
+            from _unsplash_key import KEY  # written by the release build from a repo secret
+            key = KEY.strip()
+        except ImportError:
+            pass
+    return key
+
+
+def fetch(url: str, headers=None, timeout=60) -> bytes:
+    req = urllib.request.Request(url, headers={**UA, **(headers or {})})
+    with urllib.request.urlopen(req, timeout=timeout, context=ssl_context()) as r:
+        return r.read()
+
+
+def unsplash_photo(w: int, h: int, key: str, timeout=60):
+    """A random Unsplash photo cropped to exactly w x h. Returns (jpeg bytes, credit text)."""
+    auth = {"Authorization": f"Client-ID {key}", "Accept-Version": "v1"}
+    orientation = "portrait" if h > w else "landscape"
+    q = urllib.parse.urlencode({"orientation": orientation, "query": UNSPLASH_QUERY,
+                                "content_filter": "high"})
+    info = json.loads(fetch(f"https://api.unsplash.com/photos/random?{q}", auth, timeout))
+    raw = info["urls"]["raw"]
+    sep = "&" if "?" in raw else "?"
+    data = fetch(f"{raw}{sep}w={w}&h={h}&fit=crop&crop=entropy&fm=jpg&q=90", timeout=timeout)
+    try:  # Unsplash API guidelines: report each download
+        fetch(info["links"]["download_location"], auth, timeout)
+    except Exception:
+        pass
+    return data, f"Photo by {info['user']['name']} on Unsplash"
+
+
+def photo_bytes(seed: str, w: int, h: int, timeout=60):
+    """Unsplash when an access key is set; Picsum otherwise, or if Unsplash fails."""
+    key = unsplash_key()
+    if key:
+        try:
+            return unsplash_photo(w, h, key, timeout)
+        except Exception as e:
+            print("Unsplash failed, using Picsum instead:", repr(e))
+    else:
+        print("No Unsplash access key set, using Picsum.")
+    return fetch(f"https://picsum.photos/seed/{seed}/{w}/{h}.jpg", timeout=timeout), ""
+
+
+def download_photo(seed: str):
+    data, credit = photo_bytes(seed, W, H)
+    tmp = WEEK_DIR / "_dl.jpg"
+    tmp.write_bytes(data)
     img = Image.open(tmp).convert("RGB")
     if img.size != (W, H):
         img = img.resize((W, H), Image.LANCZOS)
-    return img
+    return img, credit
+
+
+def draw_credit(img: Image.Image, credit: str, size: int, margin: int):
+    if not credit:
+        return
+    draw = ImageDraw.Draw(img)
+    f = font(size)
+    tw = draw.textlength(credit, font=f)
+    draw.text((img.width - tw - margin, img.height - size - margin), credit, font=f,
+              fill=(230, 230, 230), stroke_width=1, stroke_fill=(0, 0, 0))
 
 
 def render(img: Image.Image, quote: str, author: str) -> Image.Image:
@@ -150,7 +215,9 @@ def build_week(start: dt.date):
         day = start + dt.timedelta(days=i)
         seed = f"{day.isoformat()}-{random.randint(0, 10**9)}"
         print(f"Downloading 4K photo for {day} ...")
-        img = render(download_photo(seed), q, a)
+        photo, credit = download_photo(seed)
+        img = render(photo, q, a)
+        draw_credit(img, credit, 40, 60)
         img.save(WEEK_DIR / f"{day.isoformat()}.jpg", quality=93)
     (WEEK_DIR / "_dl.jpg").unlink(missing_ok=True)
     state["week_start"] = start.isoformat()
