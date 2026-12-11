@@ -16,12 +16,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Bake in the Unsplash access key
+      - name: Bake in the Unsplash access key and app version
         shell: bash
         env:
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
         run: |
-          for d in mac windows; do printf 'KEY = "%s"\n' "$UNSPLASH_ACCESS_KEY" > "$d/_unsplash_key.py"; done
+          V=$([ "${{ github.ref_type }}" = tag ] && echo "${GITHUB_REF_NAME#v}" || echo 0.0.0)
+          for d in mac windows; do
+            printf 'KEY = "%s"\n' "$UNSPLASH_ACCESS_KEY" > "$d/_unsplash_key.py"
+            printf 'VERSION = "%s"\n' "$V" > "$d/_version.py"
+          done
       - name: Build UpwellEveryday.exe
         run: |
           pip install pillow pyinstaller certifi
@@ -53,12 +57,16 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pillow pyinstaller certifi
-      - name: Bake in the Unsplash access key
+      - name: Bake in the Unsplash access key and app version
         shell: bash
         env:
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
         run: |
-          for d in mac windows; do printf 'KEY = "%s"\n' "$UNSPLASH_ACCESS_KEY" > "$d/_unsplash_key.py"; done
+          V=$([ "${{ github.ref_type }}" = tag ] && echo "${GITHUB_REF_NAME#v}" || echo 0.0.0)
+          for d in mac windows; do
+            printf 'KEY = "%s"\n' "$UNSPLASH_ACCESS_KEY" > "$d/_unsplash_key.py"
+            printf 'VERSION = "%s"\n' "$V" > "$d/_version.py"
+          done
       - name: Build app and DMG
         run: |
           VERSION=$([ "${{ github.ref_type }}" = tag ] && echo "${{ github.ref_name }}" | sed 's/^v//' || echo 0.0.0) bash mac/build_app.sh "${{ matrix.dmg }}"

@@ -5,3 +5,4 @@ dist/
 build/
 android/app/upwell.keystore
 _unsplash_key.py
+_version.py
