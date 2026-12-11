@@ -7,7 +7,8 @@ A new 4K (3840×2160) wallpaper with a motivational quote on your desktop every 
 - Every 7 days it downloads a fresh set of 7 photos from [Unsplash](https://unsplash.com) and adds a quote to each, with a small photographer credit in the corner.
 - It changes the wallpaper every morning at 07:00 and each time you log in.
 - It cycles through 35 built-in quotes without repeating until all have been used.
-- From version 1.1.0, the Mac and Windows apps update themselves: once a day they check the latest GitHub release and install it in the background (it takes effect on the next run).
+- From version 1.3.0, the Mac and Windows apps update themselves: once a day they check the latest GitHub release and install it in the background (it takes effect on the next run).
+- From version 1.4.0, the Android app updates itself too. Allow "Install unknown apps" for Upwell when asked; the first update needs one tap on **Update**, later ones install silently on Android 12 and newer.
 
 ## Download
 
