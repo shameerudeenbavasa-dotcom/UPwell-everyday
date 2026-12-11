@@ -381,8 +381,8 @@ def main():
     target = WEEK_DIR / f"{today.isoformat()}.jpg"
     if "--refresh" in sys.argv or start is None or (today - start).days >= 7 or not target.exists():
         build_week(today)
-    # Copy to a unique filename each day so macOS notices the change.
-    out = DATA / f"current-{today.isoformat()}.jpg"
+    # Copy to a new filename every run: macOS ignores a picture path it has already shown.
+    out = DATA / f"current-{dt.datetime.now():%Y-%m-%d-%H%M%S}.jpg"
     for old in DATA.glob("current-*.jpg"):
         if old != out:
             old.unlink()
