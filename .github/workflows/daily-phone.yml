@@ -21,6 +21,8 @@ jobs:
           python-version: "3.12"
       - run: pip install pillow certifi
       - name: Make today's wallpaper (for tomorrow's date in India time)
+        env:
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
         run: |
           DAY=$(TZ=Asia/Kolkata date -v+1H +%F)
           python phone/make_phone_wallpaper.py out "$DAY"

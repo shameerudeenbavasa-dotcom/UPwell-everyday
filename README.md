@@ -4,7 +4,7 @@
 
 A new 4K (3840×2160) wallpaper with a motivational quote on your desktop every day, for macOS and Windows.
 
-- Every 7 days it downloads a fresh set of 7 photos from [Picsum](https://picsum.photos) (Unsplash photography) and adds a quote to each.
+- Every 7 days it downloads a fresh set of 7 photos from [Unsplash](https://unsplash.com) and adds a quote to each, with a small photographer credit in the corner.
 - It changes the wallpaper every morning at 07:00 and each time you log in.
 - It cycles through 35 built-in quotes without repeating until all have been used.
 
@@ -24,6 +24,15 @@ Get the latest installers from the [Releases page](https://github.com/shameerude
 
 Phone wallpapers (2160×4680) are made fresh every day by GitHub Actions and published at
 `https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily/today.jpg`.
+
+### Unsplash access key
+Photos come from the [Unsplash API](https://unsplash.com/developers), which needs an access key
+(create an app at unsplash.com/oauth/applications and copy its **Access Key**).
+
+- **Releases and phone wallpapers:** add it as the repository secret `UNSPLASH_ACCESS_KEY`. The build bakes it into the installers, and the daily phone workflow uses it.
+- **Running from source:** set the `UNSPLASH_ACCESS_KEY` environment variable, or put the key in `unsplash_key.txt` in the data folder (`~/Library/Application Support/UpwellEveryday` on macOS, `%APPDATA%\UpwellEveryday` on Windows).
+
+Without a key, or if Unsplash is unreachable or over its rate limit, it falls back to [Picsum](https://picsum.photos).
 
 ## Install from source
 

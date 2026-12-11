@@ -9,13 +9,12 @@ import datetime as dt
 import random
 import sys
 import textwrap
-import urllib.request
 from io import BytesIO
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "mac"))
-from upwell_everyday import QUOTES, font, ssl_context  # noqa: E402
+from upwell_everyday import QUOTES, font, photo_bytes, draw_credit  # noqa: E402
 from PIL import Image, ImageDraw, ImageFilter  # noqa: E402
 
 W, H = 2160, 4680           # 19.5:9, fits modern iPhones and Android phones
@@ -23,11 +22,9 @@ TIMEZONE = "Asia/Kolkata"   # the "today" the wallpaper is made for
 
 
 def photo(seed):
-    url = f"https://picsum.photos/seed/{seed}/{W}/{H}.jpg"
-    req = urllib.request.Request(url, headers={"User-Agent": "UpwellEveryday/1.0"})
-    with urllib.request.urlopen(req, timeout=90, context=ssl_context()) as r:
-        img = Image.open(BytesIO(r.read())).convert("RGB")
-    return img if img.size == (W, H) else img.resize((W, H), Image.LANCZOS)
+    data, credit = photo_bytes(seed, W, H, timeout=90)
+    img = Image.open(BytesIO(data)).convert("RGB")
+    return (img if img.size == (W, H) else img.resize((W, H), Image.LANCZOS)), credit
 
 
 def render(img, quote, author):
@@ -61,7 +58,9 @@ def main(out_dir="out"):
     order = list(range(len(QUOTES)))
     random.Random(block).shuffle(order)
     quote, author = QUOTES[order[idx]]
-    img = render(photo(f"upwell-phone-{today.isoformat()}"), quote, author)
+    pic, credit = photo(f"upwell-phone-{today.isoformat()}")
+    img = render(pic, quote, author)
+    draw_credit(img, credit, 44, 70)
     out = Path(out_dir); out.mkdir(parents=True, exist_ok=True)
     img.save(out / "today.jpg", quality=90, optimize=True)  # baseline JPEG: iOS shows progressive ones as white
     # iPhone-native size (iPhone 14/15/16 Pro Max class); smaller files set reliably via Shortcuts.
