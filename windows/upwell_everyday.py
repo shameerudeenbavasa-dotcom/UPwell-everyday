@@ -13,9 +13,12 @@ import json
 import os
 import platform
 import random
+import re
+import shutil
 import ssl
 import subprocess
 import sys
+import tempfile
 import textwrap
 import urllib.parse
 import urllib.request
@@ -237,6 +240,92 @@ def set_wallpaper(path: Path):
         print("Unsupported OS; wallpaper saved at", path)
 
 
+REPO = "shameerudeenbavasa-dotcom/UPwell-everyday"
+
+
+def app_version() -> str:
+    try:
+        from _version import VERSION  # written by the release build from the git tag
+        return VERSION
+    except ImportError:
+        return "0.0.0"
+
+
+def version_tuple(v: str):
+    return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
+
+
+def update_asset_name():
+    if platform.system() == "Darwin":
+        return "UpwellEveryday-AppleSilicon.dmg" if platform.machine() == "arm64" \
+            else "UpwellEveryday-Intel.dmg"
+    if platform.system() == "Windows":
+        return "UpwellEveryday-Setup.exe"
+    return None
+
+
+def install_update_mac(url: str):
+    exe = Path(sys.executable).resolve()
+    app = next(p for p in exe.parents if p.suffix == ".app")
+    tmp = Path(tempfile.mkdtemp(prefix="upwell-update-"))
+    try:
+        dmg, mnt = tmp / "update.dmg", tmp / "mnt"
+        dmg.write_bytes(fetch(url, timeout=600))
+        subprocess.run(["hdiutil", "attach", "-nobrowse", "-readonly", "-mountpoint", str(mnt), str(dmg)],
+                       check=True, capture_output=True)
+        new = app.with_name(app.stem + ".new.app")
+        shutil.rmtree(new, ignore_errors=True)
+        try:
+            subprocess.run(["ditto", str(mnt / "Upwell Everyday.app"), str(new)], check=True)
+        finally:
+            subprocess.run(["hdiutil", "detach", "-force", str(mnt)], capture_output=True)
+        old = app.with_name(app.stem + ".old.app")
+        shutil.rmtree(old, ignore_errors=True)
+        app.rename(old)
+        new.rename(app)
+        shutil.rmtree(old, ignore_errors=True)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def install_update_windows(url: str):
+    setup = Path(tempfile.mkdtemp(prefix="upwell-update-")) / "UpwellEveryday-Setup.exe"
+    setup.write_bytes(fetch(url, timeout=600))
+    # Per-user installer, so no admin prompt. It runs after this process exits and replaces the exe.
+    subprocess.Popen([str(setup), "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"],
+                     creationflags=0x00000008 | 0x00000200, close_fds=True)  # DETACHED_PROCESS | NEW_GROUP
+
+
+def check_for_update(force=False):
+    """Installed app only: once a day, install a newer GitHub release. Takes effect on the next run."""
+    current = app_version()
+    if not force and (not getattr(sys, "frozen", False) or current == "0.0.0"):
+        return
+    state = load_state()
+    today = dt.date.today().isoformat()
+    if not force and state.get("update_checked") == today:
+        return
+    state["update_checked"] = today
+    STATE.write_text(json.dumps(state, indent=2))
+    info = json.loads(fetch(f"https://api.github.com/repos/{REPO}/releases/latest",
+                            {"Accept": "application/vnd.github+json"}, 30))
+    latest = info["tag_name"].lstrip("v")
+    if version_tuple(latest) <= version_tuple(current):
+        print(f"Up to date ({current}).")
+        return
+    assets = {a["name"]: a["browser_download_url"] for a in info.get("assets", [])}
+    url = assets.get(update_asset_name() or "")
+    if not url:
+        print(f"Version {latest} is out, but has no installer for this computer.")
+        return
+    print(f"Updating {current} -> {latest} ...")
+    if platform.system() == "Darwin":
+        install_update_mac(url)
+    else:
+        install_update_windows(url)
+    print(f"Updated to {latest}.")
+
+
 def main():
     today = dt.date.today()
     state = load_state()
@@ -252,6 +341,11 @@ def main():
     out.write_bytes(target.read_bytes())
     set_wallpaper(out)
     print("Wallpaper set:", out)
+
+    try:
+        check_for_update()
+    except Exception as e:
+        print("Update check failed:", repr(e))
 
 
 if __name__ == "__main__":
