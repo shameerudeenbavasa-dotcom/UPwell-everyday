@@ -65,9 +65,12 @@ object Wallpaper {
 }
 
 class DailyWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
-    override fun doWork(): Result = try {
-        Wallpaper.apply(applicationContext); Result.success()
-    } catch (e: Exception) {
-        if (runAttemptCount < 3) Result.retry() else Result.failure()
+    override fun doWork(): Result {
+        try { Updater.check(applicationContext) } catch (e: Exception) { /* try again tomorrow */ }
+        return try {
+            Wallpaper.apply(applicationContext); Result.success()
+        } catch (e: Exception) {
+            if (runAttemptCount < 3) Result.retry() else Result.failure()
+        }
     }
 }

@@ -39,9 +39,15 @@ class MainActivity : Activity() {
             setOnClickListener { applyNow() }
         }
         root.addView(button)
+        root.addView(text("Version ${Updater.installedVersion(this)} · updates itself", 12f, false))
         setContentView(root)
 
         Wallpaper.schedule(this)
+        if (android.os.Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
+        }
+        Thread { try { Updater.check(this) } catch (e: Exception) { } }.start()
         val prefs = getSharedPreferences("upwell", Context.MODE_PRIVATE)
         if (prefs.getString("lastDate", null) == LocalDate.now().toString()) {
             status.text = "Today's quote:\n\n${prefs.getString("lastQuote", "")}"
@@ -49,6 +55,10 @@ class MainActivity : Activity() {
             applyNow()
         }
     }
+
+    override fun onResume() { super.onResume(); Updater.foreground = true }
+
+    override fun onPause() { Updater.foreground = false; super.onPause() }
 
     private fun text(s: String, size: Float, bold: Boolean) = TextView(this).apply {
         text = s; textSize = size; setTextColor(Color.WHITE); gravity = Gravity.CENTER
