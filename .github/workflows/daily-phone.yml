@@ -64,7 +64,8 @@ jobs:
     needs: [quotes, quran]
     # Publish whatever was made; files that failed today keep yesterday's version.
     if: >-
-      always() && github.event_name != 'pull_request' && inputs.publish != false &&
+      always() && github.event_name != 'pull_request' &&
+      (github.event_name != 'workflow_dispatch' || inputs.publish) &&
       (needs.quotes.result == 'success' || needs.quran.result == 'success')
     runs-on: ubuntu-latest
     steps:
