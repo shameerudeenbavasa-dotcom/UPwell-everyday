@@ -12,6 +12,8 @@ on:
   push:
     branches: [main]
     paths: ["phone/**", "quran/**", ".github/workflows/daily-phone.yml"]
+  pull_request:  # test run: makes the images (see the run's artifacts) but publishes nothing
+    paths: ["phone/**", "quran/**", "mac/upwell_everyday.py", ".github/workflows/daily-phone.yml"]
 
 permissions:
   contents: write
@@ -62,7 +64,7 @@ jobs:
     needs: [quotes, quran]
     # Publish whatever was made; files that failed today keep yesterday's version.
     if: >-
-      always() && inputs.publish != false &&
+      always() && github.event_name != 'pull_request' && inputs.publish != false &&
       (needs.quotes.result == 'success' || needs.quran.result == 'success')
     runs-on: ubuntu-latest
     steps:
