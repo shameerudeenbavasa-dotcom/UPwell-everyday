@@ -3,7 +3,8 @@
  "translation": "Saheeh International (en.sahih)",
  "fetched_from": "tanzil.net",
  "checked_against": "api.alquran.cloud",
- "differences": 57,
+ "differences_in_marks": 49,
+ "differences_in_words": [],
  "tanzil_notice": [
   "PLEASE DO NOT REMOVE OR CHANGE THIS COPYRIGHT BLOCK",
   "====================================================================",
@@ -39,14 +40,14 @@
  ],
  "verses": [
   {
-   "ref": "2:2",
-   "surah": 2,
-   "ayah": 2,
-   "surah_name": "Al-Baqara",
-   "surah_name_ar": "سُورَةُ البَقَرَةِ",
-   "arabic": "ذَٰلِكَ ٱلْكِتَـٰبُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًى لِّلْمُتَّقِينَ",
-   "translation": "This is the Book about which there is no doubt, a guidance for those conscious of Allah -",
-   "translation_words": 18
+   "ref": "1:5",
+   "surah": 1,
+   "ayah": 5,
+   "surah_name": "Al-Faatiha",
+   "surah_name_ar": "سُورَةُ ٱلْفَاتِحَةِ",
+   "arabic": "إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ",
+   "translation": "It is You we worship and You we ask for help.",
+   "translation_words": 11
   },
   {
    "ref": "2:45",
@@ -109,16 +110,6 @@
    "translation_words": 18
   },
   {
-   "ref": "2:186",
-   "surah": 2,
-   "ayah": 186,
-   "surah_name": "Al-Baqara",
-   "surah_name_ar": "سُورَةُ البَقَرَةِ",
-   "arabic": "وَإِذَا سَأَلَكَ عِبَادِى عَنِّى فَإِنِّى قَرِيبٌ ۖ أُجِيبُ دَعْوَةَ ٱلدَّاعِ إِذَا دَعَانِ ۖ فَلْيَسْتَجِيبُوا۟ لِى وَلْيُؤْمِنُوا۟ بِى لَعَلَّهُمْ يَرْشُدُونَ",
-   "translation": "And when My servants ask you, [O Muhammad], concerning Me - indeed I am near. I respond to the invocation of the supplicant when he calls upon Me. So let them respond to Me [by obedience] and believe in Me that they may be [rightly] guided.",
-   "translation_words": 46
-  },
-  {
    "ref": "2:201",
    "surah": 2,
    "ayah": 201,
@@ -139,14 +130,14 @@
    "translation_words": 19
   },
   {
-   "ref": "3:8",
+   "ref": "3:31",
    "surah": 3,
-   "ayah": 8,
+   "ayah": 31,
    "surah_name": "Aal-i-Imraan",
    "surah_name_ar": "سُورَةُ آلِ عِمۡرَانَ",
-   "arabic": "رَبَّنَا لَا تُزِغْ قُلُوبَنَا بَعْدَ إِذْ هَدَيْتَنَا وَهَبْ لَنَا مِن لَّدُنكَ رَحْمَةً ۚ إِنَّكَ أَنتَ ٱلْوَهَّابُ",
-   "translation": "[Who say], \"Our Lord, let not our hearts deviate after You have guided us and grant us from Yourself mercy. Indeed, You are the Bestower.",
-   "translation_words": 25
+   "arabic": "قُلْ إِن كُنتُمْ تُحِبُّونَ ٱللَّهَ فَٱتَّبِعُونِى يُحْبِبْكُمُ ٱللَّهُ وَيَغْفِرْ لَكُمْ ذُنُوبَكُمْ ۗ وَٱللَّهُ غَفُورٌ رَّحِيمٌ",
+   "translation": "Say, [O Muhammad], \"If you should love Allah, then follow me, [so] Allah will love you and forgive you your sins. And Allah is Forgiving and Merciful.\"",
+   "translation_words": 27
   },
   {
    "ref": "3:92",
@@ -157,6 +148,16 @@
    "arabic": "لَن تَنَالُوا۟ ٱلْبِرَّ حَتَّىٰ تُنفِقُوا۟ مِمَّا تُحِبُّونَ ۚ وَمَا تُنفِقُوا۟ مِن شَىْءٍ فَإِنَّ ٱللَّهَ بِهِۦ عَلِيمٌ",
    "translation": "Never will you attain the good [reward] until you spend [in the way of Allah] from that which you love. And whatever you spend - indeed, Allah is Knowing of it.",
    "translation_words": 31
+  },
+  {
+   "ref": "3:104",
+   "surah": 3,
+   "ayah": 104,
+   "surah_name": "Aal-i-Imraan",
+   "surah_name_ar": "سُورَةُ آلِ عِمۡرَانَ",
+   "arabic": "وَلْتَكُن مِّنكُمْ أُمَّةٌ يَدْعُونَ إِلَى ٱلْخَيْرِ وَيَأْمُرُونَ بِٱلْمَعْرُوفِ وَيَنْهَوْنَ عَنِ ٱلْمُنكَرِ ۚ وَأُو۟لَـٰٓئِكَ هُمُ ٱلْمُفْلِحُونَ",
+   "translation": "And let there be [arising] from you a nation inviting to [all that is] good, enjoining what is right and forbidding what is wrong, and those will be the successful.",
+   "translation_words": 30
   },
   {
    "ref": "3:139",
@@ -219,26 +220,6 @@
    "translation_words": 20
   },
   {
-   "ref": "6:160",
-   "surah": 6,
-   "ayah": 160,
-   "surah_name": "Al-An'aam",
-   "surah_name_ar": "سُورَةُ الأَنۡعَامِ",
-   "arabic": "مَن جَآءَ بِٱلْحَسَنَةِ فَلَهُۥ عَشْرُ أَمْثَالِهَا ۖ وَمَن جَآءَ بِٱلسَّيِّئَةِ فَلَا يُجْزَىٰٓ إِلَّا مِثْلَهَا وَهُمْ لَا يُظْلَمُونَ",
-   "translation": "Whoever comes [on the Day of Judgement] with a good deed will have ten times the like thereof [to his credit], and whoever comes with an evil deed will not be recompensed except the like thereof; and they will not be wronged.",
-   "translation_words": 42
-  },
-  {
-   "ref": "6:162",
-   "surah": 6,
-   "ayah": 162,
-   "surah_name": "Al-An'aam",
-   "surah_name_ar": "سُورَةُ الأَنۡعَامِ",
-   "arabic": "قُلْ إِنَّ صَلَاتِى وَنُسُكِى وَمَحْيَاىَ وَمَمَاتِى لِلَّهِ رَبِّ ٱلْعَـٰلَمِينَ",
-   "translation": "Say, \"Indeed, my prayer, my rites of sacrifice, my living and my dying are for Allah, Lord of the worlds.",
-   "translation_words": 20
-  },
-  {
    "ref": "7:23",
    "surah": 7,
    "ayah": 23,
@@ -259,6 +240,16 @@
    "translation_words": 14
   },
   {
+   "ref": "7:56",
+   "surah": 7,
+   "ayah": 56,
+   "surah_name": "Al-A'raaf",
+   "surah_name_ar": "سُورَةُ الأَعۡرَافِ",
+   "arabic": "وَلَا تُفْسِدُوا۟ فِى ٱلْأَرْضِ بَعْدَ إِصْلَـٰحِهَا وَٱدْعُوهُ خَوْفًا وَطَمَعًا ۚ إِنَّ رَحْمَتَ ٱللَّهِ قَرِيبٌ مِّنَ ٱلْمُحْسِنِينَ",
+   "translation": "And cause not corruption upon the earth after its reformation. And invoke Him in fear and aspiration. Indeed, the mercy of Allah is near to the doers of good.",
+   "translation_words": 29
+  },
+  {
    "ref": "7:199",
    "surah": 7,
    "ayah": 199,
@@ -277,6 +268,16 @@
    "arabic": "قُل لَّن يُصِيبَنَآ إِلَّا مَا كَتَبَ ٱللَّهُ لَنَا هُوَ مَوْلَىٰنَا ۚ وَعَلَى ٱللَّهِ فَلْيَتَوَكَّلِ ٱلْمُؤْمِنُونَ",
    "translation": "Say, \"Never will we be struck except by what Allah has decreed for us; He is our protector.\" And upon Allah let the believers rely.",
    "translation_words": 25
+  },
+  {
+   "ref": "9:119",
+   "surah": 9,
+   "ayah": 119,
+   "surah_name": "At-Tawba",
+   "surah_name_ar": "سُورَةُ التَّوۡبَةِ",
+   "arabic": "يَـٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱتَّقُوا۟ ٱللَّهَ وَكُونُوا۟ مَعَ ٱلصَّـٰدِقِينَ",
+   "translation": "O you who have believed, fear Allah and be with those who are true.",
+   "translation_words": 14
   },
   {
    "ref": "11:6",
@@ -309,26 +310,6 @@
    "translation_words": 19
   },
   {
-   "ref": "13:28",
-   "surah": 13,
-   "ayah": 28,
-   "surah_name": "Ar-Ra'd",
-   "surah_name_ar": "سُورَةُ الرَّعۡدِ",
-   "arabic": "ٱلَّذِينَ ءَامَنُوا۟ وَتَطْمَئِنُّ قُلُوبُهُم بِذِكْرِ ٱللَّهِ ۗ أَلَا بِذِكْرِ ٱللَّهِ تَطْمَئِنُّ ٱلْقُلُوبُ",
-   "translation": "Those who have believed and whose hearts are assured by the remembrance of Allah. Unquestionably, by the remembrance of Allah hearts are assured.\"",
-   "translation_words": 23
-  },
-  {
-   "ref": "14:7",
-   "surah": 14,
-   "ayah": 7,
-   "surah_name": "Ibrahim",
-   "surah_name_ar": "سُورَةُ إِبۡرَاهِيمَ",
-   "arabic": "وَإِذْ تَأَذَّنَ رَبُّكُمْ لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ ۖ وَلَئِن كَفَرْتُمْ إِنَّ عَذَابِى لَشَدِيدٌ",
-   "translation": "And [remember] when your Lord proclaimed, 'If you are grateful, I will surely increase you [in favor]; but if you deny, indeed, My punishment is severe.' \"",
-   "translation_words": 27
-  },
-  {
    "ref": "14:40",
    "surah": 14,
    "ayah": 40,
@@ -337,16 +318,6 @@
    "arabic": "رَبِّ ٱجْعَلْنِى مُقِيمَ ٱلصَّلَوٰةِ وَمِن ذُرِّيَّتِى ۚ رَبَّنَا وَتَقَبَّلْ دُعَآءِ",
    "translation": "My Lord, make me an establisher of prayer, and [many] from my descendants. Our Lord, and accept my supplication.",
    "translation_words": 19
-  },
-  {
-   "ref": "14:41",
-   "surah": 14,
-   "ayah": 41,
-   "surah_name": "Ibrahim",
-   "surah_name_ar": "سُورَةُ إِبۡرَاهِيمَ",
-   "arabic": "رَبَّنَا ٱغْفِرْ لِى وَلِوَٰلِدَىَّ وَلِلْمُؤْمِنِينَ يَوْمَ يَقُومُ ٱلْحِسَابُ",
-   "translation": "Our Lord, forgive me and my parents and the believers the Day the account is established.\"",
-   "translation_words": 16
   },
   {
    "ref": "15:99",
@@ -389,16 +360,6 @@
    "translation_words": 28
   },
   {
-   "ref": "16:97",
-   "surah": 16,
-   "ayah": 97,
-   "surah_name": "An-Nahl",
-   "surah_name_ar": "سُورَةُ النَّحۡلِ",
-   "arabic": "مَنْ عَمِلَ صَـٰلِحًا مِّن ذَكَرٍ أَوْ أُنثَىٰ وَهُوَ مُؤْمِنٌ فَلَنُحْيِيَنَّهُۥ حَيَوٰةً طَيِّبَةً ۖ وَلَنَجْزِيَنَّهُمْ أَجْرَهُم بِأَحْسَنِ مَا كَانُوا۟ يَعْمَلُونَ",
-   "translation": "Whoever does righteousness, whether male or female, while he is a believer - We will surely cause him to live a good life, and We will surely give them their reward [in the Hereafter] according to the best of what they used to do.",
-   "translation_words": 44
-  },
-  {
    "ref": "16:128",
    "surah": 16,
    "ayah": 128,
@@ -439,16 +400,6 @@
    "translation_words": 27
   },
   {
-   "ref": "20:25",
-   "surah": 20,
-   "ayah": 25,
-   "surah_name": "Taa-Haa",
-   "surah_name_ar": "سُورَةُ طه",
-   "arabic": "قَالَ رَبِّ ٱشْرَحْ لِى صَدْرِى",
-   "translation": "[Moses] said, \"My Lord, expand for me my breast [with assurance]",
-   "translation_words": 11
-  },
-  {
    "ref": "21:35",
    "surah": 21,
    "ayah": 35,
@@ -459,14 +410,14 @@
    "translation_words": 23
   },
   {
-   "ref": "21:87",
-   "surah": 21,
-   "ayah": 87,
-   "surah_name": "Al-Anbiyaa",
-   "surah_name_ar": "سُورَةُ الأَنبِيَاءِ",
-   "arabic": "وَذَا ٱلنُّونِ إِذ ذَّهَبَ مُغَـٰضِبًا فَظَنَّ أَن لَّن نَّقْدِرَ عَلَيْهِ فَنَادَىٰ فِى ٱلظُّلُمَـٰتِ أَن لَّآ إِلَـٰهَ إِلَّآ أَنتَ سُبْحَـٰنَكَ إِنِّى كُنتُ مِنَ ٱلظَّـٰلِمِينَ",
-   "translation": "And [mention] the man of the fish, when he went off in anger and thought that We would not decree [anything] upon him. And he called out within the darknesses, \"There is no deity except You; exalted are You. Indeed, I have been of the wrongdoers.\"",
-   "translation_words": 46
+   "ref": "22:77",
+   "surah": 22,
+   "ayah": 77,
+   "surah_name": "Al-Hajj",
+   "surah_name_ar": "سُورَةُ الحَجِّ",
+   "arabic": "يَـٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱرْكَعُوا۟ وَٱسْجُدُوا۟ وَٱعْبُدُوا۟ رَبَّكُمْ وَٱفْعَلُوا۟ ٱلْخَيْرَ لَعَلَّكُمْ تُفْلِحُونَ ۩",
+   "translation": "O you who have believed, bow and prostrate and worship your Lord and do good - that you may succeed.",
+   "translation_words": 20
   },
   {
    "ref": "23:118",
@@ -477,16 +428,6 @@
    "arabic": "وَقُل رَّبِّ ٱغْفِرْ وَٱرْحَمْ وَأَنتَ خَيْرُ ٱلرَّٰحِمِينَ",
    "translation": "And, [O Muhammad], say, \"My Lord, forgive and have mercy, and You are the best of the merciful.\"",
    "translation_words": 18
-  },
-  {
-   "ref": "25:63",
-   "surah": 25,
-   "ayah": 63,
-   "surah_name": "Al-Furqaan",
-   "surah_name_ar": "سُورَةُ الفُرۡقَانِ",
-   "arabic": "وَعِبَادُ ٱلرَّحْمَـٰنِ ٱلَّذِينَ يَمْشُونَ عَلَى ٱلْأَرْضِ هَوْنًا وَإِذَا خَاطَبَهُمُ ٱلْجَـٰهِلُونَ قَالُوا۟ سَلَـٰمًا",
-   "translation": "And the servants of the Most Merciful are those who walk upon the earth easily, and when the ignorant address them [harshly], they say [words of] peace,",
-   "translation_words": 27
   },
   {
    "ref": "25:74",
@@ -509,16 +450,6 @@
    "translation_words": 11
   },
   {
-   "ref": "28:24",
-   "surah": 28,
-   "ayah": 24,
-   "surah_name": "Al-Qasas",
-   "surah_name_ar": "سُورَةُ القَصَصِ",
-   "arabic": "فَسَقَىٰ لَهُمَا ثُمَّ تَوَلَّىٰٓ إِلَى ٱلظِّلِّ فَقَالَ رَبِّ إِنِّى لِمَآ أَنزَلْتَ إِلَىَّ مِنْ خَيْرٍ فَقِيرٌ",
-   "translation": "So he watered [their flocks] for them; then he went back to the shade and said, \"My Lord, indeed I am, for whatever good You would send down to me, in need.\"",
-   "translation_words": 32
-  },
-  {
    "ref": "29:2",
    "surah": 29,
    "ayah": 2,
@@ -537,16 +468,6 @@
    "arabic": "وَٱلَّذِينَ جَـٰهَدُوا۟ فِينَا لَنَهْدِيَنَّهُمْ سُبُلَنَا ۚ وَإِنَّ ٱللَّهَ لَمَعَ ٱلْمُحْسِنِينَ",
    "translation": "And those who strive for Us - We will surely guide them to Our ways. And indeed, Allah is with the doers of good.",
    "translation_words": 24
-  },
-  {
-   "ref": "30:21",
-   "surah": 30,
-   "ayah": 21,
-   "surah_name": "Ar-Room",
-   "surah_name_ar": "سُورَةُ الرُّومِ",
-   "arabic": "وَمِنْ ءَايَـٰتِهِۦٓ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَٰجًا لِّتَسْكُنُوٓا۟ إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً ۚ إِنَّ فِى ذَٰلِكَ لَـَٔايَـٰتٍ لِّقَوْمٍ يَتَفَكَّرُونَ",
-   "translation": "And of His signs is that He created for you from yourselves mates that you may find tranquillity in them; and He placed between you affection and mercy. Indeed in that are signs for a people who give thought.",
-   "translation_words": 39
   },
   {
    "ref": "31:17",
@@ -569,6 +490,16 @@
    "translation_words": 27
   },
   {
+   "ref": "31:19",
+   "surah": 31,
+   "ayah": 19,
+   "surah_name": "Luqman",
+   "surah_name_ar": "سُورَةُ لُقۡمَانَ",
+   "arabic": "وَٱقْصِدْ فِى مَشْيِكَ وَٱغْضُضْ مِن صَوْتِكَ ۚ إِنَّ أَنكَرَ ٱلْأَصْوَٰتِ لَصَوْتُ ٱلْحَمِيرِ",
+   "translation": "And be moderate in your pace and lower your voice; indeed, the most disagreeable of sounds is the voice of donkeys.\"",
+   "translation_words": 21
+  },
+  {
    "ref": "33:41",
    "surah": 33,
    "ayah": 41,
@@ -589,6 +520,16 @@
    "translation_words": 6
   },
   {
+   "ref": "33:70",
+   "surah": 33,
+   "ayah": 70,
+   "surah_name": "Al-Ahzaab",
+   "surah_name_ar": "سُورَةُ الأَحۡزَابِ",
+   "arabic": "يَـٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱتَّقُوا۟ ٱللَّهَ وَقُولُوا۟ قَوْلًا سَدِيدًا",
+   "translation": "O you who have believed, fear Allah and speak words of appropriate justice.",
+   "translation_words": 13
+  },
+  {
    "ref": "39:53",
    "surah": 39,
    "ayah": 53,
@@ -599,16 +540,6 @@
    "translation_words": 34
   },
   {
-   "ref": "40:44",
-   "surah": 40,
-   "ayah": 44,
-   "surah_name": "Ghafir",
-   "surah_name_ar": "سُورَةُ غَافِرٍ",
-   "arabic": "فَسَتَذْكُرُونَ مَآ أَقُولُ لَكُمْ ۚ وَأُفَوِّضُ أَمْرِىٓ إِلَى ٱللَّهِ ۚ إِنَّ ٱللَّهَ بَصِيرٌۢ بِٱلْعِبَادِ",
-   "translation": "And you will remember what I [now] say to you, and I entrust my affair to Allah. Indeed, Allah is Seeing of [His] servants.\"",
-   "translation_words": 24
-  },
-  {
    "ref": "40:60",
    "surah": 40,
    "ayah": 60,
@@ -617,16 +548,6 @@
    "arabic": "وَقَالَ رَبُّكُمُ ٱدْعُونِىٓ أَسْتَجِبْ لَكُمْ ۚ إِنَّ ٱلَّذِينَ يَسْتَكْبِرُونَ عَنْ عِبَادَتِى سَيَدْخُلُونَ جَهَنَّمَ دَاخِرِينَ",
    "translation": "And your Lord says, \"Call upon Me; I will respond to you.\" Indeed, those who disdain My worship will enter Hell [rendered] contemptible.",
    "translation_words": 23
-  },
-  {
-   "ref": "41:34",
-   "surah": 41,
-   "ayah": 34,
-   "surah_name": "Fussilat",
-   "surah_name_ar": "سُورَةُ فُصِّلَتۡ",
-   "arabic": "وَلَا تَسْتَوِى ٱلْحَسَنَةُ وَلَا ٱلسَّيِّئَةُ ۚ ٱدْفَعْ بِٱلَّتِى هِىَ أَحْسَنُ فَإِذَا ٱلَّذِى بَيْنَكَ وَبَيْنَهُۥ عَدَٰوَةٌ كَأَنَّهُۥ وَلِىٌّ حَمِيمٌ",
-   "translation": "And not equal are the good deed and the bad. Repel [evil] by that [deed] which is better; and thereupon the one whom between you and him is enmity [will become] as though he was a devoted friend.",
-   "translation_words": 38
   },
   {
    "ref": "47:7",
@@ -647,16 +568,6 @@
    "arabic": "إِنَّمَا ٱلْمُؤْمِنُونَ إِخْوَةٌ فَأَصْلِحُوا۟ بَيْنَ أَخَوَيْكُمْ ۚ وَٱتَّقُوا۟ ٱللَّهَ لَعَلَّكُمْ تُرْحَمُونَ",
    "translation": "The believers are but brothers, so make settlement between your brothers. And fear Allah that you may receive mercy.",
    "translation_words": 19
-  },
-  {
-   "ref": "49:13",
-   "surah": 49,
-   "ayah": 13,
-   "surah_name": "Al-Hujuraat",
-   "surah_name_ar": "سُورَةُ الحُجُرَاتِ",
-   "arabic": "يَـٰٓأَيُّهَا ٱلنَّاسُ إِنَّا خَلَقْنَـٰكُم مِّن ذَكَرٍ وَأُنثَىٰ وَجَعَلْنَـٰكُمْ شُعُوبًا وَقَبَآئِلَ لِتَعَارَفُوٓا۟ ۚ إِنَّ أَكْرَمَكُمْ عِندَ ٱللَّهِ أَتْقَىٰكُمْ ۚ إِنَّ ٱللَّهَ عَلِيمٌ خَبِيرٌ",
-   "translation": "O mankind, indeed We have created you from male and female and made you peoples and tribes that you may know one another. Indeed, the most noble of you in the sight of Allah is the most righteous of you. Indeed, Allah is Knowing and Acquainted.",
-   "translation_words": 46
   },
   {
    "ref": "50:16",
@@ -749,26 +660,6 @@
    "translation_words": 26
   },
   {
-   "ref": "64:16",
-   "surah": 64,
-   "ayah": 16,
-   "surah_name": "At-Taghaabun",
-   "surah_name_ar": "سُورَةُ التَّغَابُنِ",
-   "arabic": "فَٱتَّقُوا۟ ٱللَّهَ مَا ٱسْتَطَعْتُمْ وَٱسْمَعُوا۟ وَأَطِيعُوا۟ وَأَنفِقُوا۟ خَيْرًا لِّأَنفُسِكُمْ ۗ وَمَن يُوقَ شُحَّ نَفْسِهِۦ فَأُو۟لَـٰٓئِكَ هُمُ ٱلْمُفْلِحُونَ",
-   "translation": "So fear Allah as much as you are able and listen and obey and spend [in the way of Allah]; it is better for your selves. And whoever is protected from the stinginess of his soul - it is those who will be the successful.",
-   "translation_words": 45
-  },
-  {
-   "ref": "67:2",
-   "surah": 67,
-   "ayah": 2,
-   "surah_name": "Al-Mulk",
-   "surah_name_ar": "سُورَةُ المُلۡكِ",
-   "arabic": "ٱلَّذِى خَلَقَ ٱلْمَوْتَ وَٱلْحَيَوٰةَ لِيَبْلُوَكُمْ أَيُّكُمْ أَحْسَنُ عَمَلًا ۚ وَهُوَ ٱلْعَزِيزُ ٱلْغَفُورُ",
-   "translation": "[He] who created death and life to test you [as to] which of you is best in deed - and He is the Exalted in Might, the Forgiving -",
-   "translation_words": 29
-  },
-  {
    "ref": "70:5",
    "surah": 70,
    "ayah": 5,
@@ -777,16 +668,6 @@
    "arabic": "فَٱصْبِرْ صَبْرًا جَمِيلًا",
    "translation": "So be patient with gracious patience.",
    "translation_words": 6
-  },
-  {
-   "ref": "71:10",
-   "surah": 71,
-   "ayah": 10,
-   "surah_name": "Nooh",
-   "surah_name_ar": "سُورَةُ نُوحٍ",
-   "arabic": "فَقُلْتُ ٱسْتَغْفِرُوا۟ رَبَّكُمْ إِنَّهُۥ كَانَ غَفَّارًا",
-   "translation": "And said, 'Ask forgiveness of your Lord. Indeed, He is ever a Perpetual Forgiver.",
-   "translation_words": 14
   },
   {
    "ref": "73:8",
@@ -849,6 +730,16 @@
    "translation_words": 6
   },
   {
+   "ref": "94:7",
+   "surah": 94,
+   "ayah": 7,
+   "surah_name": "Ash-Sharh",
+   "surah_name_ar": "سُورَةُ الشَّرۡحِ",
+   "arabic": "فَإِذَا فَرَغْتَ فَٱنصَبْ",
+   "translation": "So when you have finished [your duties], then stand up [for worship].",
+   "translation_words": 12
+  },
+  {
    "ref": "94:8",
    "surah": 94,
    "ayah": 8,
@@ -857,16 +748,6 @@
    "arabic": "وَإِلَىٰ رَبِّكَ فَٱرْغَب",
    "translation": "And to your Lord direct [your] longing.",
    "translation_words": 7
-  },
-  {
-   "ref": "99:7",
-   "surah": 99,
-   "ayah": 7,
-   "surah_name": "Az-Zalzala",
-   "surah_name_ar": "سُورَةُ الزَّلۡزَلَةِ",
-   "arabic": "فَمَن يَعْمَلْ مِثْقَالَ ذَرَّةٍ خَيْرًا يَرَهُۥ",
-   "translation": "So whoever does an atom's weight of good will see it,",
-   "translation_words": 11
   },
   {
    "ref": "110:3",
