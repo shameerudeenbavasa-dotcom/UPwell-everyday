@@ -2,16 +2,23 @@
 
 Apple doesn't let apps change the wallpaper on their own, so on iPhone Upwell Everyday uses the built-in **Shortcuts** app. Set it up once (about 2 minutes) and your wallpaper changes every morning.
 
-Today's wallpaper always lives at this link:
+First choose what your wallpaper shows. Today's wallpaper always lives at one of these links:
 
-```
-https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily/iphone.jpg
-```
+- **Motivational quote:**
+  ```
+  https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily/iphone.jpg
+  ```
+- **Quran ayah** (one short ayah a day, in Arabic with its English translation):
+  ```
+  https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily/quran-iphone.jpg
+  ```
+
+To switch later, edit the shortcut and paste the other link into its **Text** action.
 
 ## 1. Make the shortcut
 1. Open **Shortcuts** and tap **+** (top right) to make a new shortcut.
 2. Tap the name at the top and call it **Upwell Everyday**.
-3. Search for the action **Text**, add it, and paste the link above into it.
+3. Search for the action **Text**, add it, and paste the link you chose above into it.
 4. Search for **Get Contents of URL** and add it. It uses the Text automatically.
 5. Search for **Set Wallpaper Photo** (iOS 17 and later; on older iOS it's **Set Wallpaper**) and add it.
    - Tap the arrow on the action and choose **Lock Screen and Home Screen** (or just one if you prefer).

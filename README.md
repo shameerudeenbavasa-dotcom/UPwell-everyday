@@ -2,11 +2,17 @@
 
 # Upwell Everyday
 
-A new 4K (3840×2160) wallpaper with a motivational quote on your desktop every day, for macOS and Windows.
+A new 4K (3840×2160) wallpaper on your desktop and phone every day, for macOS, Windows, Android and iPhone.
+When you set it up, choose what it shows:
+
+- **Motivational quotes**, or
+- **Quran: one ayah a day.** A short, simple ayah in Arabic with its English translation and the surah and ayah number, so you read one ayah every day. The Arabic is the [Tanzil](https://tanzil.net) Uthmani text and the translation is Saheeh International; see [quran/README.md](quran/README.md).
+
+You can change it later: on Android tap **Choose quotes or Quran ayah** in the app, on Windows use the Start menu item **Choose quotes or Quran ayah**, on a Mac open the app from Applications, and on iPhone change the link in the shortcut.
 
 - Every 7 days it downloads a fresh set of 7 photos from [Unsplash](https://unsplash.com) and adds a quote to each, with a small photographer credit in the corner.
 - It changes the wallpaper every morning at 07:00 and each time you log in.
-- It cycles through 35 built-in quotes without repeating until all have been used.
+- It cycles through 35 built-in quotes without repeating until all have been used. The Quran category cycles through 72 hand-picked ayat the same way, one a day.
 - From version 1.3.0, the Mac and Windows apps update themselves: once a day they check the latest GitHub release and install it in the background (it takes effect on the next run).
 - From version 1.4.0, the Android app updates itself too. Allow "Install unknown apps" for Upwell when asked; the first update needs one tap on **Update**, later ones install silently on Android 12 and newer.
 
@@ -25,7 +31,9 @@ Get the latest installers from the [Releases page](https://github.com/shameerude
 - **iPhone:** no app needed. Follow the 2-minute Shortcuts setup in [phone/IPHONE.md](phone/IPHONE.md).
 
 Phone wallpapers (2160×4680) are made fresh every day by GitHub Actions and published at
-`https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily/today.jpg`.
+`https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily/today.jpg`
+(quotes) and `.../daily/quran.jpg` (Quran ayah). The Mac and Windows apps download the Quran
+wallpaper from `.../daily/quran-desktop.jpg`, because the Arabic text needs fonts that are set up there.
 
 ### Unsplash access key
 Photos come from the [Unsplash API](https://unsplash.com/developers), which needs an access key
@@ -52,6 +60,7 @@ Open the `windows` folder and double-click `install_windows.bat`.
 
 ## Use
 - Get a new set of 7 wallpapers now: run `upwell_everyday.py --refresh` with the installed Python.
+- Choose quotes or Quran ayah again: run `upwell_everyday.py --choose`, or set it directly with `--category quran` or `--category quotes`.
 - Files live in `~/Library/Application Support/UpwellEveryday` (macOS) or `%APPDATA%\UpwellEveryday` (Windows).
 
 ## Uninstall
