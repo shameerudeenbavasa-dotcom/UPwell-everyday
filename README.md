@@ -65,3 +65,6 @@ Open the `windows` folder and double-click `install_windows.bat`.
 
 ## Uninstall
 Run `mac/uninstall_mac.sh` or `windows/uninstall_windows.bat`.
+
+## Website
+The product website is in [`website/site`](website/site), a static page with the features, sample wallpapers and download buttons that always point to the latest release. [`website/HOSTING.md`](website/HOSTING.md) has the steps to host it with Nginx and a DuckDNS address.
