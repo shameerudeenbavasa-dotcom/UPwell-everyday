@@ -4,8 +4,9 @@
 Each wallpaper shows the ayah in Arabic (Tanzil Uthmani text), its English translation
 (Saheeh International) and the surah and ayah number, over a nature photo.
 
-Run daily by GitHub Actions on Ubuntu, which has the Amiri Quran font (fonts-hosny-amiri)
-and Arabic text shaping (libraqm). Writes into the output folder:
+Run daily by GitHub Actions on Ubuntu, with the Amiri Quran font (fonts-hosny-amiri) and
+Pango's pango-view (pango1.0-tools) to lay out the Arabic: Pillow's own text drawing puts the
+vowel marks too high above the letters. Writes into the output folder:
   quran.jpg          2160x4680 phone (Android app)
   quran-iphone.jpg   1290x2796 (iPhone Shortcut)
   quran-desktop.jpg  3840x2160 (Mac and Windows apps)
@@ -14,16 +15,19 @@ and Arabic text shaping (libraqm). Writes into the output folder:
 Usage: python quran/make_quran_wallpaper.py OUT_DIR [YYYY-MM-DD]
 """
 import datetime as dt
-import glob
 import json
+import os
 import random
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 from io import BytesIO
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont, features
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "mac"))
@@ -31,16 +35,7 @@ from upwell_everyday import photo_bytes  # noqa: E402
 
 TIMEZONE = "Asia/Kolkata"
 SOURCE_CREDIT = "Quran text: Tanzil.net · Translation: Saheeh International"
-FONT_DIRS = [ROOT / "quran" / "fonts", Path("/usr/share/fonts")]
 ARABIC_LETTER = re.compile(r"[ء-يٮ-ۓەۺ-ۿ]")
-
-
-def find_font(name: str) -> str:
-    for d in FONT_DIRS:
-        hits = glob.glob(str(d / "**" / name), recursive=True)
-        if hits:
-            return hits[0]
-    raise FileNotFoundError(f"{name} not found; on Ubuntu run: sudo apt-get install fonts-hosny-amiri")
 
 
 def load_verses():
@@ -55,54 +50,63 @@ def verse_for(day: dt.date, verses):
     return verses[order[idx]]
 
 
-def arabic_words(text: str):
-    """Words of the ayah, with pause marks (which stand alone in the text) kept on the word before."""
-    words = []
+def arabic_text(text: str) -> str:
+    """The ayah as written, with a no-break space before each pause mark that stands alone in
+    the text, so a line never starts with a pause mark."""
+    out = ""
     for tok in text.split():
-        if words and not ARABIC_LETTER.search(tok):
-            words[-1] += " " + tok
+        if out and not ARABIC_LETTER.search(tok):
+            out += "\u00a0" + tok
         else:
-            words.append(tok)
-    return words
+            out += (" " if out else "") + tok
+    return out
 
 
-def wrap(d, words, f, width, rtl):
-    kw = {"direction": "rtl", "language": "ar"} if rtl else {}
-    lines, cur = [], ""
-    for w in words:
-        trial = f"{cur} {w}".strip()
-        if cur and d.textlength(trial, font=f, **kw) > width:
-            lines.append(cur)
-            cur = w
-        else:
-            cur = trial
-    if cur:
-        lines.append(cur)
-    return lines
+def pango(text: str, font: str, size: int, width: int, color: str, rtl=False) -> Image.Image:
+    """Text laid out by Pango (pango-view), which places Arabic vowel marks correctly.
+    Returns a transparent image cropped to the text."""
+    with tempfile.TemporaryDirectory() as tmp:
+        src, png = Path(tmp) / "text.txt", Path(tmp) / "text.png"
+        src.write_text(text, encoding="utf-8")
+        cmd = ["pango-view", "-q", "--pixels", f"--font={font} {size}", f"--width={int(width)}",
+               "--wrap=word", "--align=center", "--margin=40", "--background=transparent",
+               f"--foreground={color}", f"--output={png}", str(src)]
+        if rtl:
+            cmd.insert(1, "--rtl")
+        env = {**os.environ, "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
+        subprocess.run(cmd, check=True, env=env)
+        img = Image.open(png).convert("RGBA")
+        img.load()
+    return img.crop(img.getbbox())
 
 
-def balance(d, words, f, width, rtl):
-    """Wrap, then narrow the width while the line count stays the same, so lines look even."""
-    lines = wrap(d, words, f, width, rtl)
+def block(text, font, size, width, color, rtl=False):
+    """Like pango(), but narrows the width while the line count stays the same, so lines are even."""
+    img = pango(text, font, size, width, color, rtl)
     w = width
     while w > width * 0.55:
-        trial = wrap(d, words, f, w * 0.95, rtl)
-        if len(trial) != len(lines):
+        trial = pango(text, font, size, w * 0.93, color, rtl)
+        if trial.height > img.height + size * 0.3:
             break
-        lines, w = trial, w * 0.95
-    return lines
+        img, w = trial, w * 0.93
+    return img
 
 
-def layout(d, v, spec, scale):
-    ar_f = ImageFont.truetype(find_font("AmiriQuran.ttf"), int(spec["ar"] * scale))
-    tr_f = ImageFont.truetype(find_font("Amiri-Regular.ttf"), int(spec["tr"] * scale))
-    ref_f = ImageFont.truetype(find_font("Amiri-Bold.ttf"), int(spec["ref"] * scale))
-    ar_lines = balance(d, arabic_words(v["arabic"]), ar_f, spec["width"], True)
-    tr_lines = balance(d, v["translation"].split(), tr_f, spec["width"], False)
-    ar_lh, tr_lh = int(spec["ar"] * scale * 1.85), int(spec["tr"] * scale * 1.35)
-    gap = int(spec["gap"] * scale)
-    height = len(ar_lines) * ar_lh + gap + len(tr_lines) * tr_lh + gap + int(spec["ref"] * scale * 1.3)
-    return ar_f, tr_f, ref_f, ar_lines, tr_lines, ar_lh, tr_lh, gap, height
+def paste_with_shadow(img: Image.Image, piece: Image.Image, x: int, y: int, spread: int):
+    alpha = piece.getchannel("A")
+    shadow = alpha.filter(ImageFilter.MaxFilter(spread * 2 + 1)).filter(ImageFilter.GaussianBlur(spread))
+    shadow = shadow.point(lambda a: int(a * 0.85))
+    img.paste((0, 0, 0), (x, y), shadow)
+    img.paste(piece, (x, y), alpha)
+
+
+def blocks(v, spec, scale):
+    ar = block(arabic_text(v["arabic"]), "Amiri Quran", int(spec["ar"] * scale), spec["width"],
+               "#FFFFFF", rtl=True)
+    tr = block(v["translation"], "Amiri", int(spec["tr"] * scale), spec["width"], "#F5F5F5")
+    ref = pango(f"Surah {v['surah_name']} {v['surah']}:{v['ayah']}", "Amiri Bold",
+                int(spec["ref"] * scale), spec["width"], "#EBD296")
+    return ar, tr, ref, int(spec["gap"] * scale)
 
 
 def render(photo: Image.Image, v, spec, credit: str) -> Image.Image:
@@ -112,45 +116,34 @@ def render(photo: Image.Image, v, spec, credit: str) -> Image.Image:
     ImageDraw.Draw(band).rectangle([0, top, W, bottom], fill=175)
     band = band.filter(ImageFilter.GaussianBlur(spec["blur"]))
     img = Image.composite(Image.new("RGB", (W, H)), photo, band)
-    d = ImageDraw.Draw(img)
 
     scale = 1.0
     while True:  # shrink a little for the longer ayat until everything fits the band
-        ar_f, tr_f, ref_f, ar_lines, tr_lines, ar_lh, tr_lh, gap, height = layout(d, v, spec, scale)
-        if height <= (bottom - top) * 0.88 or scale < 0.5:
+        ar, tr, ref, gap = blocks(v, spec, scale)
+        height = ar.height + gap * 1.3 + tr.height + gap + ref.height
+        if height <= (bottom - top) * 0.85 or scale < 0.5:
             break
         scale *= 0.93
 
-    cx = W / 2
-    y = (top + bottom) / 2 - height / 2
-    for line in ar_lines:
-        d.text((cx, y + ar_lh / 2), line, font=ar_f, fill="white", anchor="mm",
-               direction="rtl", language="ar", stroke_width=3, stroke_fill=(0, 0, 0))
-        y += ar_lh
-    y += gap
-    for line in tr_lines:
-        d.text((cx, y + tr_lh / 2), line, font=tr_f, fill=(245, 245, 245), anchor="mm",
-               stroke_width=2, stroke_fill=(0, 0, 0))
-        y += tr_lh
-    y += gap
-    ref = f"Surah {v['surah_name']} {v['surah']}:{v['ayah']}"
-    d.text((cx, y), ref, font=ref_f, fill=(235, 210, 150), anchor="ma",
-           stroke_width=2, stroke_fill=(0, 0, 0))
+    y = int((top + bottom) / 2 - height / 2)
+    for piece, after in ((ar, int(gap * 1.3)), (tr, gap), (ref, 0)):
+        paste_with_shadow(img, piece, (W - piece.width) // 2, y, spec["shadow"])
+        y += piece.height + after
 
     # Small credits in the bottom-right corner: the Quran sources, and the photographer.
-    cf = ImageFont.truetype(find_font("Amiri-Regular.ttf"), spec["credit"])
-    x, yb = W - spec["margin"], H - spec["margin"]
+    yb = H - spec["margin"]
     for text in [t for t in (credit, SOURCE_CREDIT) if t]:
-        d.text((x, yb), text, font=cf, fill=(230, 230, 230), anchor="rd",
-               stroke_width=1, stroke_fill=(0, 0, 0))
-        yb -= int(spec["credit"] * 1.5)
+        piece = pango(text, "Amiri", spec["credit"], W, "#E6E6E6")
+        yb -= piece.height
+        paste_with_shadow(img, piece, W - spec["margin"] - piece.width, yb, 2)
+        yb -= spec["credit"] // 3
     return img
 
 
-PHONE = dict(top=0.33, bottom=0.80, blur=200, width=1820, ar=128, tr=80, ref=64, gap=90,
-             credit=44, margin=70)
-DESKTOP = dict(top=0.16, bottom=0.86, blur=220, width=3000, ar=118, tr=74, ref=60, gap=70,
-               credit=40, margin=60)
+PHONE = dict(top=0.33, bottom=0.80, blur=200, width=1820, ar=118, tr=78, ref=62, gap=80,
+             credit=42, margin=70, shadow=5)
+DESKTOP = dict(top=0.16, bottom=0.86, blur=220, width=3000, ar=108, tr=72, ref=58, gap=60,
+               credit=38, margin=60, shadow=5)
 
 
 def photo(seed: str, w: int, h: int):
@@ -160,8 +153,10 @@ def photo(seed: str, w: int, h: int):
 
 
 def main(out_dir="out", day=None):
-    if not features.check("raqm"):
-        sys.exit("Pillow has no Arabic text shaping (libraqm). On Ubuntu: sudo apt-get install libraqm0")
+    if not shutil.which("pango-view") or "Amiri Quran" not in subprocess.run(
+            ["fc-list"], capture_output=True, text=True).stdout:
+        sys.exit("Needs pango-view and the Amiri fonts. On Ubuntu:"
+                 " sudo apt-get install pango1.0-tools fonts-hosny-amiri")
     today = day or dt.datetime.now(ZoneInfo(TIMEZONE)).date()
     v = verse_for(today, load_verses())
     out = Path(out_dir)
