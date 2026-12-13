@@ -20,6 +20,7 @@ Source: "..\build\dist\UpwellEveryday.exe"; DestDir: "{app}"; Flags: ignoreversi
 
 [Icons]
 Name: "{userprograms}\Upwell Everyday\Get new wallpapers now"; Filename: "{app}\UpwellEveryday.exe"; Parameters: "--refresh"
+Name: "{userprograms}\Upwell Everyday\Choose quotes or Quran ayah"; Filename: "{app}\UpwellEveryday.exe"; Parameters: "--choose"
 Name: "{userprograms}\Upwell Everyday\Uninstall Upwell Everyday"; Filename: "{uninstallexe}"
 Name: "{userstartup}\Upwell Everyday"; Filename: "{app}\UpwellEveryday.exe"
 

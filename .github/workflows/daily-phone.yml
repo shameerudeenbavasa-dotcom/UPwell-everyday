@@ -4,15 +4,22 @@ on:
   schedule:
     - cron: "0 19 * * *"   # 00:30 India time, ready well before 07:00
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish to the daily branch (untick to only make test images)"
+        type: boolean
+        default: true
   push:
     branches: [main]
-    paths: ["phone/**", ".github/workflows/daily-phone.yml"]
+    paths: ["phone/**", "quran/**", ".github/workflows/daily-phone.yml"]
+  pull_request:  # test run: makes the images (see the run's artifacts) but publishes nothing
+    paths: ["phone/**", "quran/**", "mac/upwell_everyday.py", ".github/workflows/daily-phone.yml"]
 
 permissions:
   contents: write
 
 jobs:
-  make:
+  quotes:
     runs-on: macos-latest   # has the Georgia font used for the quotes
     steps:
       - uses: actions/checkout@v4
@@ -20,18 +27,61 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pillow certifi
-      - name: Make today's wallpaper (for tomorrow's date in India time)
+      - name: Make today's quote wallpaper (for tomorrow's date in India time)
         env:
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
         run: |
           DAY=$(TZ=Asia/Kolkata date -v+1H +%F)
           python phone/make_phone_wallpaper.py out "$DAY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quotes
+          path: out/
+
+  quran:
+    runs-on: ubuntu-latest  # Amiri Quran font and Pango for the Arabic text
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends fonts-hosny-amiri pango1.0-tools
+          pip install pillow certifi
+      - name: Make today's Quran ayah wallpapers (for tomorrow's date in India time)
+        env:
+          UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
+        run: |
+          DAY=$(TZ=Asia/Kolkata date -d "+1 hour" +%F)
+          python quran/make_quran_wallpaper.py out "$DAY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quran
+          path: out/
+
+  publish:
+    needs: [quotes, quran]
+    # Publish whatever was made; files that failed today keep yesterday's version.
+    if: >-
+      always() && github.event_name != 'pull_request' && inputs.publish != false &&
+      (needs.quotes.result == 'success' || needs.quran.result == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
       - name: Publish to the 'daily' branch
         run: |
+          git clone -q --depth 1 -b daily "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" prev || true
+          for f in today.jpg iphone.jpg today.txt quran.jpg quran-iphone.jpg quran-desktop.jpg quran.txt; do
+            [ -f "out/$f" ] || { [ -f "prev/$f" ] && cp "prev/$f" out/ && echo "Kept yesterday's $f"; } || true
+          done
           cd out
           git init -q -b daily
           git config user.name "upwell-bot"
           git config user.email "upwell-bot@users.noreply.github.com"
-          git add today.jpg iphone.jpg today.txt
-          git commit -qm "Wallpaper for $(head -1 today.txt)"
+          git add -- *.jpg *.txt
+          git commit -qm "Wallpapers for $(head -1 today.txt 2>/dev/null || head -1 quran.txt)"
           git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" daily

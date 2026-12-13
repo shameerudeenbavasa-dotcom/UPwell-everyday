@@ -22,18 +22,35 @@ object Wallpaper {
         "https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily"
     private const val WORK = "upwell-daily"
 
-    /** Downloads today's wallpaper and sets it on the home and lock screens. Returns the quote. */
+    const val QUOTES = "quotes"
+    const val QURAN = "quran"
+
+    /** The category chosen at setup, or null if not chosen yet (then quotes are shown). */
+    fun category(ctx: Context): String? =
+        ctx.getSharedPreferences("upwell", Context.MODE_PRIVATE).getString("category", null)
+
+    fun setCategory(ctx: Context, category: String) {
+        ctx.getSharedPreferences("upwell", Context.MODE_PRIVATE).edit()
+            .putString("category", category).remove("lastDate").apply()
+    }
+
+    /** Downloads today's wallpaper and sets it on the home and lock screens. Returns its text. */
     fun apply(ctx: Context): String {
         val stamp = System.currentTimeMillis()
-        val info = fetch("$BASE/today.txt?t=$stamp").toString(Charsets.UTF_8).lines()
+        val quran = category(ctx) == QURAN
+        val name = if (quran) "quran" else "today"
+        val info = fetch("$BASE/$name.txt?t=$stamp").toString(Charsets.UTF_8).lines()
         val file = File(ctx.cacheDir, "today.jpg")
-        file.writeBytes(fetch("$BASE/today.jpg?t=$stamp"))
+        file.writeBytes(fetch("$BASE/$name.jpg?t=$stamp"))
         file.inputStream().use {
             WallpaperManager.getInstance(ctx).setStream(
                 it, null, true, WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
             )
         }
-        val quote = "${info.getOrElse(1) { "" }}\n— ${info.getOrElse(2) { "" }}"
+        // quran.txt: date, Arabic, translation, surah and ayah; today.txt: date, quote, author
+        val quote = if (quran)
+            "${info.getOrElse(1) { "" }}\n\n${info.getOrElse(2) { "" }}\n— ${info.getOrElse(3) { "" }}"
+        else "${info.getOrElse(1) { "" }}\n— ${info.getOrElse(2) { "" }}"
         ctx.getSharedPreferences("upwell", Context.MODE_PRIVATE).edit()
             .putString("lastDate", LocalDate.now().toString())
             .putString("lastQuote", quote).apply()

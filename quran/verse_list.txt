@@ -1,0 +1,79 @@
+# Ayat for the Quran category of Upwell Everyday: one a day, in a shuffled cycle.
+# Picked to be short (35 words or fewer in English), simple and complete on their own
+# (no rulings, no verses that start or end mid-sentence or
+# that only make sense with the ones around them), about remembrance, patience, prayer,
+# gratitude, mercy, forgiveness and good character.
+# One surah:ayah per line. After editing, the "Quran verses" workflow refreshes
+# verses.json from Tanzil; never type Quran text by hand.
+1:5
+2:45
+2:110
+2:115
+2:152
+2:153
+2:156
+2:201
+2:263
+3:31
+3:92
+3:104
+3:139
+3:190
+3:200
+4:28
+4:86
+4:110
+7:23
+7:55
+7:56
+7:199
+9:51
+9:119
+11:6
+11:114
+11:115
+14:40
+15:99
+16:18
+16:53
+16:90
+16:128
+17:80
+17:81
+18:46
+21:35
+22:77
+23:118
+25:74
+26:80
+29:2
+29:69
+31:17
+31:18
+33:41
+33:42
+33:70
+39:53
+40:60
+47:7
+49:10
+50:16
+51:56
+52:48
+55:13
+55:60
+59:18
+61:2
+63:9
+64:11
+70:5
+73:8
+87:14
+93:5
+93:11
+94:5
+94:6
+94:7
+94:8
+110:3
+112:2

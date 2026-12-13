@@ -4,6 +4,8 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+  pull_request:  # check that the apps still build; releases are only made from tags
+    paths: ["android/**", "mac/**", "windows/**", ".github/workflows/build.yml"]
 
 permissions:
   contents: write
