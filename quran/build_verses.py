@@ -104,6 +104,25 @@ def same(x: str, y: str) -> bool:
     return norm(x) == norm(y)
 
 
+def letters(t: str) -> str:
+    """The words' letters only, with hamza written one way: shows whether two copies have the
+    same words, apart from how small spelling marks (tatweel, tanween signs) are encoded."""
+    t = t.replace("\u0640\u064E\u0654", "\u0621\u064E").replace("\u0640\u0654", "\u0621")
+    return "".join(re.findall(r"[\u0621-\u063A\u0641-\u064A\u0671-\u06D3]", t))
+
+
+def fragment_warnings(ref: str, tr: str):
+    """Ayat for this list should read as complete sentences on their own."""
+    w = []
+    if tr.count('"') % 2 or tr.count("'") % 2 and not re.search(r"\w'\w", tr):
+        w.append("unbalanced quote marks")
+    if tr.rstrip().endswith((",", "-", ";", ":")):
+        w.append("ends mid-sentence")
+    if len(tr.split()) > 35:
+        w.append(f"{len(tr.split())} words, over 35")
+    return [f"{ref}: {x}" for x in w]
+
+
 def main():
     wanted = refs()
     tanzil = from_tanzil()
@@ -113,7 +132,7 @@ def main():
     if not cloud:
         sys.exit("Surah names come from AlQuran.cloud, which could not be reached; try again later.")
     c_ar, c_tr, names = cloud
-    differences = []
+    differences, word_differences, warnings = [], [], []
     verses = []
     for s, a in wanted:
         ref = f"{s}:{a}"
@@ -121,10 +140,13 @@ def main():
             arabic, translation = tanzil[0][(s, a)], tanzil[1][(s, a)]
             if not same(arabic, c_ar[(s, a)]):
                 differences.append(f"{ref} Arabic differs:\n  tanzil: {arabic}\n  cloud:  {c_ar[(s, a)]}")
+                if letters(arabic) != letters(c_ar[(s, a)]):
+                    word_differences.append(ref)
             if not same(translation, c_tr[(s, a)]):
                 differences.append(f"{ref} translation differs:\n  tanzil: {translation}\n  cloud:  {c_tr[(s, a)]}")
         else:
             arabic, translation = c_ar[(s, a)], c_tr[(s, a)]
+        warnings += fragment_warnings(ref, translation)
         verses.append({
             "ref": ref, "surah": s, "ayah": a,
             "surah_name": names[s][0], "surah_name_ar": names[s][1],
@@ -136,15 +158,20 @@ def main():
         "translation": f"{TRANSLATION_NAME} ({TRANSLATION_ID})",
         "fetched_from": "tanzil.net" if tanzil else "api.alquran.cloud (Tanzil editions)",
         "checked_against": "api.alquran.cloud" if tanzil else "none (Tanzil unreachable)",
-        "differences": len(differences),
+        "differences_in_marks": len(differences),
+        "differences_in_words": word_differences,
         "tanzil_notice": tanzil[2] if tanzil else [],
         "translation_notice": tanzil[3] if tanzil else [],
         "verses": verses,
     }
     (HERE / "verses.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
     print(f"Wrote {len(verses)} ayat. Source: {out['fetched_from']}, check: {out['checked_against']}")
+    print(f"{len(differences)} ayat differ only in how small spelling marks are encoded;"
+          f" ayat whose words differ: {word_differences or 'none'}")
     for d in differences:
         print(d)
+    for w in warnings:
+        print("WARNING", w)
     for v in verses:
         print(f"{v['ref']:>7} {v['translation_words']:>3}w  {v['translation']}")
 
