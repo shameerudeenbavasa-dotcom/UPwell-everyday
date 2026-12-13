@@ -9,6 +9,7 @@ Usage:
   python upwell_everyday.py --refresh  # force download of a fresh 7-day batch now
 """
 import datetime as dt
+import io
 import json
 import os
 import platform
@@ -326,13 +327,86 @@ def check_for_update(force=False):
     print(f"Updated to {latest}.")
 
 
-def main():
-    today = dt.date.today()
+DAILY = "https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily"
+CATEGORIES = ("quotes", "quran")
+QUESTION = ("What should your daily wallpaper show?\n\n"
+            "Quran ayah: one short verse of the Quran each day, in Arabic with its English "
+            "translation (Saheeh International), from Tanzil.net.\n\n"
+            "Motivational quote: a quote from a well-known person.")
+
+
+def ask_category(current: str):
+    """Asks which category to show. Returns "quotes", "quran", or None if not answered."""
+    if platform.system() == "Darwin":
+        q = QUESTION.replace('"', '\\"')
+        default = "Quran ayah" if current == "quran" else "Motivational quote"
+        script = (f'display dialog "{q}" with title "Upwell Everyday" '
+                  f'buttons {{"Motivational quote", "Quran ayah"}} default button "{default}" '
+                  f'giving up after 600')
+        r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+        if "gave up:true" in r.stdout or "button returned:" not in r.stdout:
+            return None
+        return "quran" if "button returned:Quran ayah" in r.stdout else "quotes"
+    if platform.system() == "Windows":
+        import ctypes
+        text = QUESTION.replace("Quran ayah:", "Yes = Quran ayah:").replace(
+            "Motivational quote:", "No = Motivational quote:")
+        flags = 0x04 | 0x20 | 0x40000 | 0x10000  # YESNO | ICONQUESTION | TOPMOST | SETFOREGROUND
+        if current == "quotes":
+            flags |= 0x100  # DEFBUTTON2: "No" (quotes) is the default
+        try:  # closes itself after 10 minutes, so a scheduled run is never stuck waiting
+            r = ctypes.windll.user32.MessageBoxTimeoutW(0, text, "Upwell Everyday", flags, 0, 600_000)
+        except AttributeError:
+            r = ctypes.windll.user32.MessageBoxW(0, text, "Upwell Everyday", flags)
+        return {6: "quran", 7: "quotes"}.get(r)
+    return None
+
+
+def get_category(ask_now: bool) -> str:
+    """The chosen category: asked on first run, with --choose, or set with --category quran|quotes."""
+    DATA.mkdir(parents=True, exist_ok=True)
     state = load_state()
-    start = dt.date.fromisoformat(state["week_start"]) if "week_start" in state else None
-    target = WEEK_DIR / f"{today.isoformat()}.jpg"
-    if "--refresh" in sys.argv or start is None or (today - start).days >= 7 or not target.exists():
-        build_week(today)
+    current = state.get("category")
+    if "--category" in sys.argv:
+        i = sys.argv.index("--category")
+        wanted = sys.argv[i + 1] if i + 1 < len(sys.argv) else ""
+        if wanted in CATEGORIES:
+            current = wanted
+    elif current is None or ask_now or "--choose" in sys.argv:
+        answer = ask_category(current or "quotes")
+        if answer:
+            current = answer
+        elif current is None:
+            current = "quotes"  # not answered: keep quotes, and don't ask again on every run
+    if current != state.get("category"):
+        state["category"] = current
+        STATE.write_text(json.dumps(state, indent=2))
+    return current
+
+
+def quran_wallpaper():
+    """Today's Quran ayah wallpaper, made each night by GitHub Actions. Keeps the last one offline."""
+    path = DATA / "quran.jpg"
+    try:
+        data = fetch(f"{DAILY}/quran-desktop.jpg?t={int(dt.datetime.now().timestamp())}",
+                     {"Cache-Control": "no-cache"})
+        Image.open(io.BytesIO(data)).verify()
+        path.write_bytes(data)
+    except Exception as e:
+        print("Couldn't download today's Quran wallpaper:", repr(e))
+    return path if path.exists() else None
+
+
+def main():
+    category = get_category(ask_now=False)
+    target = quran_wallpaper() if category == "quran" else None
+    if target is None:  # quotes, or no Quran wallpaper downloaded yet
+        today = dt.date.today()
+        state = load_state()
+        start = dt.date.fromisoformat(state["week_start"]) if "week_start" in state else None
+        target = WEEK_DIR / f"{today.isoformat()}.jpg"
+        if "--refresh" in sys.argv or start is None or (today - start).days >= 7 or not target.exists():
+            build_week(today)
     # Copy to a new filename every run: macOS ignores a picture path it has already shown.
     out = DATA / f"current-{dt.datetime.now():%Y-%m-%d-%H%M%S}.jpg"
     for old in DATA.glob("current-*.jpg"):

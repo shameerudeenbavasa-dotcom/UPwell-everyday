@@ -1,6 +1,7 @@
 package com.upwelleveryday.app
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -15,6 +16,7 @@ import java.time.LocalDate
 class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var button: Button
+    private lateinit var subtitle: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,7 +33,8 @@ class MainActivity : Activity() {
         root.addView(ImageView(this).apply { setImageResource(R.mipmap.ic_launcher) },
             LinearLayout.LayoutParams((120 * dp).toInt(), (120 * dp).toInt()))
         root.addView(text("Upwell Everyday", 28f, true))
-        root.addView(text("A new 4K wallpaper with a motivational quote, every morning at 7:00.", 15f, false))
+        subtitle = text("", 15f, false)
+        root.addView(subtitle)
         status = text("", 16f, false).apply { setPadding(0, (32 * dp).toInt(), 0, (32 * dp).toInt()) }
         root.addView(status)
         button = Button(this).apply {
@@ -39,6 +42,10 @@ class MainActivity : Activity() {
             setOnClickListener { applyNow() }
         }
         root.addView(button)
+        root.addView(Button(this).apply {
+            text = "Choose quotes or Quran ayah"
+            setOnClickListener { chooseCategory() }
+        })
         root.addView(text("Version ${Updater.installedVersion(this)} · updates itself", 12f, false))
         setContentView(root)
 
@@ -48,12 +55,48 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
         }
         Thread { try { Updater.check(this) } catch (e: Exception) { } }.start()
+        showSubtitle()
+        if (Wallpaper.category(this) == null) {
+            chooseCategory()  // first run: ask what the daily wallpaper should show
+            return
+        }
         val prefs = getSharedPreferences("upwell", Context.MODE_PRIVATE)
         if (prefs.getString("lastDate", null) == LocalDate.now().toString()) {
-            status.text = "Today's quote:\n\n${prefs.getString("lastQuote", "")}"
+            status.text = "${label()}\n\n${prefs.getString("lastQuote", "")}"
         } else {
             applyNow()
         }
+    }
+
+    private fun label() =
+        if (Wallpaper.category(this) == Wallpaper.QURAN) "Today's ayah:" else "Today's quote:"
+
+    private fun showSubtitle() {
+        subtitle.text = if (Wallpaper.category(this) == Wallpaper.QURAN)
+            "A new 4K wallpaper with a short ayah of the Quran and its translation, every morning at 7:00." +
+                "\n\nQuran text: Tanzil.net · Translation: Saheeh International"
+        else "A new 4K wallpaper with a motivational quote, every morning at 7:00."
+    }
+
+    /** Setup choice: motivational quotes, or one short Quran ayah a day with its translation. */
+    private fun chooseCategory() {
+        val options = arrayOf(
+            "Motivational quotes",
+            "Quran: one short ayah a day, in Arabic with English translation (Saheeh International)"
+        )
+        val keys = arrayOf(Wallpaper.QUOTES, Wallpaper.QURAN)
+        val current = keys.indexOf(Wallpaper.category(this) ?: Wallpaper.QUOTES)
+        var picked = current
+        AlertDialog.Builder(this)
+            .setTitle("What should your daily wallpaper show?")
+            .setSingleChoiceItems(options, current) { _, which -> picked = which }
+            .setPositiveButton("OK") { _, _ ->
+                Wallpaper.setCategory(this, keys[picked])
+                showSubtitle()
+                applyNow()
+            }
+            .setCancelable(false)
+            .show()
     }
 
     override fun onResume() { super.onResume(); Updater.foreground = true }
@@ -71,7 +114,7 @@ class MainActivity : Activity() {
         status.text = "Downloading today's wallpaper…"
         Thread {
             val msg = try {
-                "Wallpaper set! Today's quote:\n\n" + Wallpaper.apply(this)
+                Wallpaper.apply(this).let { "Wallpaper set! ${label()}\n\n$it" }
             } catch (e: Exception) {
                 "Couldn't get today's wallpaper (${e.message}). Check your internet and try again."
             }
