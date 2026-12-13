@@ -1,0 +1,29 @@
+name: Quran verses
+
+# Refreshes quran/verses.json from Tanzil whenever the verse list or the builder changes.
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [daily]
+    paths: ["quran/verse_list.txt", "quran/build_verses.py", ".github/workflows/quran-verses.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python quran/build_verses.py
+      - name: Commit verses.json if it changed
+        run: |
+          git add quran/verses.json
+          if git diff --cached --quiet; then echo "No change."; exit 0; fi
+          git config user.name "upwell-bot"
+          git config user.email "upwell-bot@users.noreply.github.com"
+          git commit -qm "Refresh Quran verses from Tanzil"
+          git push -q origin "HEAD:${GITHUB_REF_NAME}"
