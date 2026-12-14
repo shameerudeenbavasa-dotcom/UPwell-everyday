@@ -2,7 +2,10 @@ name: Daily phone wallpaper
 
 on:
   schedule:
-    - cron: "0 19 * * *"   # 00:30 India time, ready well before 07:00
+    # GitHub often starts scheduled runs many hours late, so check every hour
+    # (one minute past each hour in India). The check job only makes new
+    # wallpapers when the daily branch doesn't have today's yet.
+    - cron: "31 * * * *"
   workflow_dispatch:
     inputs:
       publish:
@@ -19,7 +22,32 @@ permissions:
   contents: write
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      day: ${{ steps.day.outputs.day }}
+      needed: ${{ steps.day.outputs.needed }}
+    steps:
+      - id: day
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          DAY=$(TZ=Asia/Kolkata date +%F)
+          echo "day=$DAY" >> "$GITHUB_OUTPUT"
+          needed=true
+          if [ "$EVENT" = schedule ]; then
+            first() { gh api "repos/${{ github.repository }}/contents/$1?ref=daily" --jq .content 2>/dev/null | base64 -d 2>/dev/null | head -1; }
+            if [ "$(first today.txt)" = "$DAY" ] && [ "$(first quran.txt)" = "$DAY" ]; then
+              needed=false
+              echo "The daily branch already has $DAY; nothing to do."
+            fi
+          fi
+          echo "needed=$needed" >> "$GITHUB_OUTPUT"
+
   quotes:
+    needs: check
+    if: needs.check.outputs.needed == 'true'
     runs-on: macos-latest   # has the Georgia font used for the quotes
     steps:
       - uses: actions/checkout@v4
@@ -27,18 +55,19 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pillow certifi
-      - name: Make today's quote wallpaper (for tomorrow's date in India time)
+      - name: Make today's quote wallpaper (today's date in India time)
         env:
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
-        run: |
-          DAY=$(TZ=Asia/Kolkata date -v+1H +%F)
-          python phone/make_phone_wallpaper.py out "$DAY"
+          DAY: ${{ needs.check.outputs.day }}
+        run: python phone/make_phone_wallpaper.py out "$DAY"
       - uses: actions/upload-artifact@v4
         with:
           name: quotes
           path: out/
 
   quran:
+    needs: check
+    if: needs.check.outputs.needed == 'true'
     runs-on: ubuntu-latest  # Amiri Quran font and Pango for the Arabic text
     steps:
       - uses: actions/checkout@v4
@@ -49,22 +78,22 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends fonts-hosny-amiri pango1.0-tools
           pip install pillow certifi
-      - name: Make today's Quran ayah wallpapers (for tomorrow's date in India time)
+      - name: Make today's Quran ayah wallpapers (today's date in India time)
         env:
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
-        run: |
-          DAY=$(TZ=Asia/Kolkata date -d "+1 hour" +%F)
-          python quran/make_quran_wallpaper.py out "$DAY"
+          DAY: ${{ needs.check.outputs.day }}
+        run: python quran/make_quran_wallpaper.py out "$DAY"
       - uses: actions/upload-artifact@v4
         with:
           name: quran
           path: out/
 
   publish:
-    needs: [quotes, quran]
+    needs: [check, quotes, quran]
     # Publish whatever was made; files that failed today keep yesterday's version.
     if: >-
       always() && github.event_name != 'pull_request' &&
+      needs.check.outputs.needed == 'true' &&
       (github.event_name != 'workflow_dispatch' || inputs.publish) &&
       (needs.quotes.result == 'success' || needs.quran.result == 'success')
     runs-on: ubuntu-latest
