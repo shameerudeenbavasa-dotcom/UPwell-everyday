@@ -2,9 +2,10 @@ name: Daily phone wallpaper
 
 on:
   schedule:
-    # GitHub often starts scheduled runs many hours late, so check every hour
-    # (one minute past each hour in India). The check job only makes new
-    # wallpapers when the daily branch doesn't have today's yet.
+    # GitHub starts this repo's scheduled runs hours late and skips most of them, so the
+    # wallpapers are made 3 days ahead in dated folders (daily/2026-12-15/quran.jpg and so on).
+    # The apps and the iPhone shortcut pick today's folder themselves, so one run every few days
+    # is enough. Each hourly run is a quick check that only makes the days that are missing.
     - cron: "31 * * * *"
   workflow_dispatch:
     inputs:
@@ -21,33 +22,48 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: daily-wallpapers
+  cancel-in-progress: false
+
 jobs:
   check:
     runs-on: ubuntu-latest
     outputs:
-      day: ${{ steps.day.outputs.day }}
-      needed: ${{ steps.day.outputs.needed }}
+      today: ${{ steps.days.outputs.today }}
+      quote_days: ${{ steps.days.outputs.quote_days }}
+      quran_days: ${{ steps.days.outputs.quran_days }}
+      needed: ${{ steps.days.outputs.needed }}
     steps:
-      - id: day
+      - id: days
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
         run: |
-          DAY=$(TZ=Asia/Kolkata date +%F)
-          echo "day=$DAY" >> "$GITHUB_OUTPUT"
-          needed=true
-          if [ "$EVENT" = schedule ]; then
-            first() { gh api "repos/${{ github.repository }}/contents/$1?ref=daily" --jq .content 2>/dev/null | base64 -d 2>/dev/null | head -1; }
-            if [ "$(first today.txt)" = "$DAY" ] && [ "$(first quran.txt)" = "$DAY" ]; then
-              needed=false
-              echo "The daily branch already has $DAY; nothing to do."
-            fi
+          TODAY=$(TZ=Asia/Kolkata date +%F)
+          echo "today=$TODAY" >> "$GITHUB_OUTPUT"
+          if [ "$EVENT" = pull_request ]; then   # test run: just today's, published nowhere
+            echo "quote_days=$TODAY" >> "$GITHUB_OUTPUT"; echo "quran_days=$TODAY" >> "$GITHUB_OUTPUT"
+            echo "needed=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
+          gh api "repos/${{ github.repository }}/git/trees/daily?recursive=1" --jq '.tree[].path' > have.txt 2>/dev/null || : > have.txt
+          q=""; r=""
+          for n in 0 1 2 3; do
+            D=$(TZ=Asia/Kolkata date -d "+$n day" +%F)
+            grep -qx "$D/today.txt" have.txt || q="$q $D"
+            grep -qx "$D/quran.txt" have.txt || r="$r $D"
+          done
+          gh api "repos/${{ github.repository }}/contents/today.txt?ref=daily" --jq .content 2>/dev/null | base64 -d 2>/dev/null | head -1 > root.txt || true
+          needed=false
+          { [ -n "$q$r" ] || [ "$(cat root.txt)" != "$TODAY" ]; } && needed=true
+          echo "Missing quote days:${q:- none}; missing Quran days:${r:- none}; top-level files are for $(cat root.txt)"
+          echo "quote_days=${q# }" >> "$GITHUB_OUTPUT"
+          echo "quran_days=${r# }" >> "$GITHUB_OUTPUT"
           echo "needed=$needed" >> "$GITHUB_OUTPUT"
 
   quotes:
     needs: check
-    if: needs.check.outputs.needed == 'true'
+    if: needs.check.outputs.quote_days != ''
     runs-on: macos-latest   # has the Georgia font used for the quotes
     steps:
       - uses: actions/checkout@v4
@@ -55,11 +71,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install pillow certifi
-      - name: Make today's quote wallpaper (today's date in India time)
+      - name: Make the quote wallpapers for the missing days
         env:
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
-          DAY: ${{ needs.check.outputs.day }}
-        run: python phone/make_phone_wallpaper.py out "$DAY"
+          DAYS: ${{ needs.check.outputs.quote_days }}
+        run: for D in $DAYS; do python phone/make_phone_wallpaper.py "out/$D" "$D"; done
       - uses: actions/upload-artifact@v4
         with:
           name: quotes
@@ -67,7 +83,7 @@ jobs:
 
   quran:
     needs: check
-    if: needs.check.outputs.needed == 'true'
+    if: needs.check.outputs.quran_days != ''
     runs-on: ubuntu-latest  # Amiri Quran font and Pango for the Arabic text
     steps:
       - uses: actions/checkout@v4
@@ -78,11 +94,11 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends fonts-hosny-amiri pango1.0-tools
           pip install pillow certifi
-      - name: Make today's Quran ayah wallpapers (today's date in India time)
+      - name: Make the Quran ayah wallpapers for the missing days
         env:
           UNSPLASH_ACCESS_KEY: ${{ secrets.UNSPLASH_ACCESS_KEY }}
-          DAY: ${{ needs.check.outputs.day }}
-        run: python quran/make_quran_wallpaper.py out "$DAY"
+          DAYS: ${{ needs.check.outputs.quran_days }}
+        run: for D in $DAYS; do python quran/make_quran_wallpaper.py "out/$D" "$D"; done
       - uses: actions/upload-artifact@v4
         with:
           name: quran
@@ -90,28 +106,44 @@ jobs:
 
   publish:
     needs: [check, quotes, quran]
-    # Publish whatever was made; files that failed today keep yesterday's version.
+    # Publishes the new days, keeps the days already made, and copies today's files to the top
+    # level for older app versions. A part that failed keeps its previous version.
     if: >-
-      always() && github.event_name != 'pull_request' &&
-      needs.check.outputs.needed == 'true' &&
+      always() && !cancelled() && github.event_name != 'pull_request' &&
       (github.event_name != 'workflow_dispatch' || inputs.publish) &&
-      (needs.quotes.result == 'success' || needs.quran.result == 'success')
+      needs.check.outputs.needed == 'true' &&
+      !(needs.quotes.result == 'failure' && needs.quran.result == 'failure')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
+        continue-on-error: true   # nothing to download when only the top-level files change
         with:
-          path: out
+          path: new
           merge-multiple: true
       - name: Publish to the 'daily' branch
+        env:
+          TODAY: ${{ needs.check.outputs.today }}
         run: |
-          git clone -q --depth 1 -b daily "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" prev || true
-          for f in today.jpg iphone.jpg today.txt quran.jpg quran-iphone.jpg quran-desktop.jpg quran.txt; do
-            [ -f "out/$f" ] || { [ -f "prev/$f" ] && cp "prev/$f" out/ && echo "Kept yesterday's $f"; } || true
+          mkdir -p new site
+          git clone -q --depth 1 -b daily "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" prev || mkdir -p prev
+          FILES="today.jpg iphone.jpg today.txt quran.jpg quran-iphone.jpg quran-desktop.jpg quran.txt"
+          for n in -1 0 1 2 3; do   # yesterday (for time zones behind India) to 3 days ahead
+            D=$(TZ=Asia/Kolkata date -d "$TODAY $n day" +%F)
+            mkdir -p "site/$D"
+            [ -d "prev/$D" ] && cp prev/"$D"/* "site/$D/" 2>/dev/null || true
+            [ -d "new/$D" ] && cp new/"$D"/* "site/$D/" || true
+            [ -n "$(ls -A "site/$D")" ] || rmdir "site/$D"
           done
-          cd out
+          for f in $FILES; do
+            if [ -f "site/$TODAY/$f" ]; then cp "site/$TODAY/$f" site/
+            elif [ -f "prev/$f" ]; then cp "prev/$f" site/; echo "No $f for $TODAY yet, kept the previous one"
+            fi
+          done
+          ls -R site | head -50
+          cd site
           git init -q -b daily
           git config user.name "upwell-bot"
           git config user.email "upwell-bot@users.noreply.github.com"
-          git add -- *.jpg *.txt
-          git commit -qm "Wallpapers for $(head -1 today.txt 2>/dev/null || head -1 quran.txt)"
+          git add -A
+          git commit -qm "Wallpapers for $TODAY and the next days"
           git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" daily
