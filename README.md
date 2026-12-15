@@ -30,10 +30,14 @@ Get the latest installers from the [Releases page](https://github.com/shameerude
 - **Android:** `UpwellEveryday.apk`. Open it on your phone and allow "Install unknown apps" for your browser or Files app when asked. Open **Upwell Everyday** once; it sets today's wallpaper and then changes it every morning by itself.
 - **iPhone:** no app needed. Follow the 2-minute Shortcuts setup in [phone/IPHONE.md](phone/IPHONE.md).
 
-Phone wallpapers (2160×4680) are made fresh every day by GitHub Actions and published at
-`https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily/today.jpg`
-(quotes) and `.../daily/quran.jpg` (Quran ayah). The Mac and Windows apps download the Quran
-wallpaper from `.../daily/quran-desktop.jpg`, because the Arabic text needs fonts that are set up there.
+Phone wallpapers (2160×4680) are made by GitHub Actions three days ahead, in one folder per day
+(India date), on the `daily` branch: for example
+`https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily/2026-12-15/today.jpg`
+(quotes) and `.../daily/2026-12-15/quran.jpg` (Quran ayah). The apps and the iPhone shortcut pick
+today's folder themselves, so the wallpaper changes at midnight even when GitHub runs the job late.
+Today's files are also copied to the top level (`.../daily/today.jpg` and so on) for older app
+versions. The Mac and Windows apps download the Quran wallpaper as `quran-desktop.jpg`, because
+the Arabic text needs fonts that are set up there.
 
 ### Unsplash access key
 Photos come from the [Unsplash API](https://unsplash.com/developers), which needs an access key
