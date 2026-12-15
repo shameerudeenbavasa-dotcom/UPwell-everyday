@@ -33,10 +33,17 @@ Get the latest installers from the [Releases page](https://github.com/shameerude
 Phone wallpapers (2160×4680) are made by GitHub Actions three days ahead, in one folder per day
 (India date), on the `daily` branch: for example
 `https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily/2026-12-15/today.jpg`
-(quotes) and `.../daily/2026-12-15/quran.jpg` (Quran ayah). The apps and the iPhone shortcut pick
-today's folder themselves, so the wallpaper changes at midnight even when GitHub runs the job late.
-Today's files are also copied to the top level (`.../daily/today.jpg` and so on) for older app
-versions. The Mac and Windows apps download the Quran wallpaper as `quran-desktop.jpg`, because
+(quotes) and `.../daily/2026-12-15/quran.jpg` (Quran ayah). The apps pick today's folder
+themselves. A run started just after midnight India time also copies today's files to the top
+level (`.../daily/iphone.jpg`, `.../daily/quran-iphone.jpg` and so on), which is what the iPhone
+shortcut and older app versions download, so nobody has to change their setup.
+
+### Midnight trigger
+GitHub starts scheduled runs late or skips them, so an outside timer starts the
+"Daily phone wallpaper" workflow at 00:05 India time through the GitHub API
+(`POST /repos/shameerudeenbavasa-dotcom/UPwell-everyday/actions/workflows/daily-phone.yml/dispatches`
+with body `{"ref":"main"}`), using a fine-grained token that can only run Actions in this repository.
+Extra or repeated runs are harmless: the workflow only does what is missing. The Mac and Windows apps download the Quran wallpaper as `quran-desktop.jpg`, because
 the Arabic text needs fonts that are set up there.
 
 ### Unsplash access key
