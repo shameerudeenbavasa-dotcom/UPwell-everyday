@@ -39,9 +39,16 @@ object Wallpaper {
         val stamp = System.currentTimeMillis()
         val quran = category(ctx) == QURAN
         val name = if (quran) "quran" else "today"
-        val info = fetch("$BASE/$name.txt?t=$stamp").toString(Charsets.UTF_8).lines()
+        // Today's folder (made days ahead), or the top-level files if that folder isn't there.
+        val day = "$BASE/${LocalDate.now()}"
+        val (info, image) = try {
+            fetch("$day/$name.txt?t=$stamp") to fetch("$day/$name.jpg?t=$stamp")
+        } catch (e: Exception) {
+            fetch("$BASE/$name.txt?t=$stamp") to fetch("$BASE/$name.jpg?t=$stamp")
+        }
+        val lines = info.toString(Charsets.UTF_8).lines()
         val file = File(ctx.cacheDir, "today.jpg")
-        file.writeBytes(fetch("$BASE/$name.jpg?t=$stamp"))
+        file.writeBytes(image)
         file.inputStream().use {
             WallpaperManager.getInstance(ctx).setStream(
                 it, null, true, WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
@@ -49,8 +56,8 @@ object Wallpaper {
         }
         // quran.txt: date, Arabic, translation, surah and ayah; today.txt: date, quote, author
         val quote = if (quran)
-            "${info.getOrElse(1) { "" }}\n\n${info.getOrElse(2) { "" }}\n— ${info.getOrElse(3) { "" }}"
-        else "${info.getOrElse(1) { "" }}\n— ${info.getOrElse(2) { "" }}"
+            "${lines.getOrElse(1) { "" }}\n\n${lines.getOrElse(2) { "" }}\n— ${lines.getOrElse(3) { "" }}"
+        else "${lines.getOrElse(1) { "" }}\n— ${lines.getOrElse(2) { "" }}"
         ctx.getSharedPreferences("upwell", Context.MODE_PRIVATE).edit()
             .putString("lastDate", LocalDate.now().toString())
             .putString("lastQuote", quote).apply()
