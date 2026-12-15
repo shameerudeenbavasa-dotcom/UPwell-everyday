@@ -23,6 +23,12 @@ for i in 1 2 3 4 5; do hdiutil create -volname "Upwell Everyday" -srcfolder "$T/
 MNT="$T/mnt"; hdiutil attach -nobrowse "$T/rw.dmg" -mountpoint "$MNT" >/dev/null
 SetFile -a C "$MNT" 2>/dev/null || osascript -l JavaScript -e "ObjC.import('AppKit'); \$.NSWorkspace.sharedWorkspace.setIconForFileOptions(\$.NSImage.alloc.initWithContentsOfFile('$ROOT/icons/icon.icns'),'$MNT',0)" >/dev/null
 sync; for i in 1 2 3 4 5; do hdiutil detach "$MNT" >/dev/null 2>&1 && break; sleep 3; [ $i -ge 3 ] && hdiutil detach -force "$MNT" >/dev/null 2>&1 && break; done
-rm -f "dist/$NAME"
-hdiutil convert "$T/rw.dmg" -format UDZO -o "dist/$NAME" >/dev/null
+# On the Intel runners the disk-image helper can hold rw.dmg for a few seconds after detaching,
+# and convert then fails with "Resource temporarily unavailable" (seen on v1.4.0 and v1.5.0).
+for i in 1 2 3 4 5 6; do
+  rm -f "dist/$NAME"
+  hdiutil convert "$T/rw.dmg" -format UDZO -o "dist/$NAME" >/dev/null && break
+  [ $i -eq 6 ] && { echo "hdiutil convert kept failing"; exit 1; }
+  echo "hdiutil convert busy, retrying"; sleep 10
+done
 echo "Built $APP and dist/$NAME"
