@@ -385,15 +385,19 @@ def get_category(ask_now: bool) -> str:
 
 
 def quran_wallpaper():
-    """Today's Quran ayah wallpaper, made each night by GitHub Actions. Keeps the last one offline."""
+    """Today's Quran ayah wallpaper, made days ahead by GitHub Actions. Keeps the last one offline."""
     path = DATA / "quran.jpg"
-    try:
-        data = fetch(f"{DAILY}/quran-desktop.jpg?t={int(dt.datetime.now().timestamp())}",
-                     {"Cache-Control": "no-cache"})
-        Image.open(io.BytesIO(data)).verify()
-        path.write_bytes(data)
-    except Exception as e:
-        print("Couldn't download today's Quran wallpaper:", repr(e))
+    stamp = int(dt.datetime.now().timestamp())
+    # Today's folder (made days ahead), or the top-level file if that folder isn't there.
+    for url in (f"{DAILY}/{dt.date.today().isoformat()}/quran-desktop.jpg?t={stamp}",
+                f"{DAILY}/quran-desktop.jpg?t={stamp}"):
+        try:
+            data = fetch(url, {"Cache-Control": "no-cache"})
+            Image.open(io.BytesIO(data)).verify()
+            path.write_bytes(data)
+            break
+        except Exception as e:
+            print("Couldn't download today's Quran wallpaper:", repr(e))
     return path if path.exists() else None
 
 

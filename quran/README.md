@@ -34,7 +34,8 @@ have been shown.
 
 ## Wallpapers
 
-`make_quran_wallpaper.py` runs every night in GitHub Actions (on Ubuntu, with the Amiri Quran
-font and Pango to lay out the Arabic with its vowel marks) and publishes to the `daily` branch:
+`make_quran_wallpaper.py` runs in GitHub Actions (on Ubuntu, with the Amiri Quran font and
+Pango to lay out the Arabic with its vowel marks) for each of the next three days that isn't made
+yet, and publishes to a dated folder on the `daily` branch (for example `daily/2026-12-15/`):
 `quran.jpg` (Android), `quran-iphone.jpg` (iPhone) and `quran-desktop.jpg` (Mac and Windows),
 plus `quran.txt` with the text.
