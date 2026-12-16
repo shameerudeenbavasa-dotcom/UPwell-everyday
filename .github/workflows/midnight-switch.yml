@@ -1,0 +1,93 @@
+name: Midnight wallpaper switch
+
+# Puts the new day's wallpapers at the top level of the daily branch right at midnight India time,
+# for older app versions and iPhone shortcuts that use the fixed link (.../daily/iphone.jpg).
+# The wallpapers themselves are made days ahead by the "Daily phone wallpaper" workflow.
+#
+# GitHub starts only a few of the scheduled runs, so they are tried every 5 minutes from 6:30 PM
+# to 12:25 AM India time. The first one that starts waits until midnight and makes the switch;
+# the others see it waiting and stop. A run after midnight switches straight away if needed.
+
+on:
+  schedule:
+    - cron: "*/5 13-18 * * *"   # 13:00 to 18:55 UTC = 6:30 PM to 12:25 AM India time
+  workflow_dispatch:
+  pull_request:   # test run: plans and checks the switch on a copy, pushes nothing
+    paths: [".github/workflows/midnight-switch.yml", ".github/scripts/midnight_switch.sh"]
+
+permissions:
+  contents: write
+  actions: write   # to ask "Daily phone wallpaper" to make a day that is missing
+
+jobs:
+  switch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Stop if another switch is already waiting for midnight
+        id: other
+        if: github.event_name == 'schedule'
+        run: |
+          n=$(gh api "repos/$REPO/actions/workflows/midnight-switch.yml/runs?status=in_progress&per_page=20" \
+                --jq "[.workflow_runs[] | select(.id != ${{ github.run_id }})] | length")
+          echo "busy=$([ "$n" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          [ "$n" -gt 0 ] && echo "Another switch is already running, so this one stops here." || true
+
+      - name: Work out the day and wait for midnight India time
+        id: plan
+        if: steps.other.outputs.busy != 'true'
+        run: |
+          plan=$(bash .github/scripts/midnight_switch.sh plan)
+          echo "$plan" >> "$GITHUB_OUTPUT"
+          eval "$plan"
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            echo "Test run: would wait $((wait / 60)) minutes, then switch to $day"
+          elif [ "$wait" -gt 0 ]; then
+            echo "Waiting $((wait / 60)) minutes, until just after midnight India time, to switch to $day"
+            sleep "$wait"
+          fi
+
+      - name: Move the day's wallpapers to the top level of the daily branch
+        if: steps.other.outputs.busy != 'true'
+        env:
+          DAY: ${{ steps.plan.outputs.day }}
+          TEST: ${{ github.event_name == 'pull_request' }}
+        run: |
+          url="https://x-access-token:${GH_TOKEN}@github.com/$REPO.git"
+          for try in 1 2 3 4 5; do
+            rm -rf daily
+            git clone -q --depth 1 -b daily "$url" daily
+            set +e
+            out=$(bash .github/scripts/midnight_switch.sh apply daily "$DAY"); code=$?
+            set -e
+            if [ "$code" = 3 ]; then
+              echo "The $DAY wallpapers aren't made yet, so I asked Daily phone wallpaper to make them."
+              [ "$TEST" = true ] || gh workflow run daily-phone.yml --repo "$REPO" --ref main
+              exit 0
+            fi
+            [ "$code" = 0 ] || exit "$code"
+            if [ "$out" = "changed=false" ]; then
+              echo "The top level already shows $DAY."
+              exit 0
+            fi
+            if [ "$TEST" = true ]; then
+              echo "Test run: the top level would switch to $DAY:"; git -C daily status --short
+              exit 0
+            fi
+            git -C daily -c user.name=upwell-bot -c user.email=upwell-bot@users.noreply.github.com \
+              commit -qam "Wallpapers for $DAY"
+            if git -C daily push -q origin daily; then
+              echo "Switched the top level to $DAY."
+              exit 0
+            fi
+            echo "The daily branch changed while switching, trying again ($try)"
+            sleep 15
+          done
+          exit 1
