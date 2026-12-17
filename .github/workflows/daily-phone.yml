@@ -121,9 +121,10 @@ jobs:
           path: new
           merge-multiple: true
       - name: Publish to the 'daily' branch
-        env:
-          TODAY: ${{ needs.check.outputs.today }}
         run: |
+          # Today in India now, not when the check ran: a run that started before midnight
+          # must not put yesterday's files back at the top level after the midnight switch.
+          TODAY=$(TZ=Asia/Kolkata date +%F)
           mkdir -p new site
           git clone -q --depth 1 -b daily "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" prev || mkdir -p prev
           FILES="today.jpg iphone.jpg today.txt quran.jpg quran-iphone.jpg quran-desktop.jpg quran.txt"
