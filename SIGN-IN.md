@@ -13,14 +13,14 @@ Every app signs in through one page on the website, `signin.html`:
   back to the app (`upwell://signed-in`), which saves the account and sets the first wallpaper.
 - **Mac and Windows:** the app opens the page in the browser and waits for it to send the
   account back to a one-off address on the same computer (`http://127.0.0.1:<port>/done`).
-- **iPhone** has no app, so the website's iPhone section shows the Shortcuts links only after
-  signing in.
+- **iPhone** has no app, so iPhone users don't sign in. The website itself never asks anyone
+  to sign in: anyone can read about Upwell, download the apps and copy the iPhone links.
 
 Until someone signs in, the apps don't change the wallpaper: Android shows a "Sign in" screen
 and a daily reminder, and the Mac and Windows apps open the sign-in page at their next run.
 `upwell_everyday.py --sign-out` signs a computer out.
 
-The page sends nothing but the Firebase user id, email and name, and only to those three
+The page sends nothing but the Firebase user id, email and name, and only to those two
 places; any other return address is refused. The website's [privacy policy](website/site/privacy.html)
 says what is kept and why.
 
