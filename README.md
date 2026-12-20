@@ -6,7 +6,7 @@ A new 4K (3840×2160) wallpaper on your desktop and phone every day, for macOS, 
 When you set it up, choose what it shows:
 
 - **Motivational quotes**, or
-- **Quran: one ayah a day.** A short, simple ayah in Arabic with its English translation and the surah and ayah number, so you read one ayah every day. The Arabic is the [Tanzil](https://tanzil.net) Uthmani text and the translation is Saheeh International; see [quran/README.md](quran/README.md).
+- **Quran: one ayah a day.** A short, simple ayah in Arabic with its English translation and the surah and ayah number, so you read one ayah every day. The Arabic is the [Tanzil](https://tanzil.net) Uthmani text. Choose the translation: English (Saheeh International) or Tamil (Jan Turst Foundation); see [quran/README.md](quran/README.md).
 
 You can change it later: on Android tap **Choose quotes or Quran ayah** in the app, on Windows use the Start menu item **Choose quotes or Quran ayah**, on a Mac open the app from Applications, and on iPhone change the link in the shortcut.
 
@@ -64,7 +64,7 @@ Open the `windows` folder and double-click `install_windows.bat`.
 
 ## Use
 - Get a new set of 7 wallpapers now: run `upwell_everyday.py --refresh` with the installed Python.
-- Choose quotes or Quran ayah again: run `upwell_everyday.py --choose`, or set it directly with `--category quran` or `--category quotes`.
+- Choose quotes or Quran ayah again: run `upwell_everyday.py --choose`, or set it directly with `--category quran` (English translation), `--category quran-ta` (Tamil translation) or `--category quotes`.
 - Files live in `~/Library/Application Support/UpwellEveryday` (macOS) or `%APPDATA%\UpwellEveryday` (Windows).
 
 ## Uninstall

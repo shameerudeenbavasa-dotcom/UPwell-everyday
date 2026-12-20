@@ -1,7 +1,7 @@
 # Quran category: one ayah a day
 
 When you choose **Quran** at setup, the wallpaper shows one short ayah each day: the Arabic text,
-its English translation, and the surah and ayah number.
+its translation in English or Tamil (your choice), and the surah and ayah number.
 
 ## Where the text comes from
 
@@ -14,6 +14,9 @@ its English translation, and the surah and ayah number.
   clear, modern translation that is widely used and offered on Quran.com. Tanzil shares its
   translations for non-commercial use; anyone who sells an app using it should ask the publisher
   for permission first.
+- **Tamil translation:** Jan Turst Foundation, as published by Tanzil (`ta.tamil`), stored as
+  `translation_ta` in `verses.json` and checked against AlQuran.cloud the same way. It is set in
+  Noto Serif Tamil. The same non-commercial terms apply.
 - **Check:** the same ayat are also fetched from AlQuran.cloud, which serves the same Tanzil
   editions, and compared. The words and the translation match exactly; the only differences are
   in how a few small spelling marks are encoded (Tanzil 1.1 against an older copy).
@@ -38,4 +41,5 @@ have been shown.
 Pango to lay out the Arabic with its vowel marks) for each of the next three days that isn't made
 yet, and publishes to a dated folder on the `daily` branch (for example `daily/2026-12-15/`):
 `quran.jpg` (Android), `quran-iphone.jpg` (iPhone) and `quran-desktop.jpg` (Mac and Windows),
-plus `quran.txt` with the text.
+plus `quran.txt` with the text. The Tamil set uses the same photos: `quran-ta.jpg`,
+`quran-ta-iphone.jpg`, `quran-ta-desktop.jpg` and `quran-ta.txt`.
