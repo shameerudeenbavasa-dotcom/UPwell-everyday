@@ -112,6 +112,11 @@ h1, h2 { font-family: var(--serif); font-weight: 600; }
 .tamil-how { margin-top: 36px; padding: 22px 26px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--card-border); }
 .tamil-how ul { margin: 0 0 10px; padding-left: 20px; color: var(--muted); }
 .tamil-how li { margin-bottom: 6px; }
+.signin-note { display: grid; grid-template-columns: 56px 1fr; gap: 20px; align-items: start; max-width: 900px; margin: 0 auto 32px; padding: 22px 26px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--card-border); box-shadow: 0 4px 18px rgba(26, 31, 54, 0.05); text-align: left; }
+.signin-note h3 { margin: 0 0 8px; font-size: 1.2rem; }
+.signin-note p { color: var(--muted); margin: 0 0 8px; }
+.signin-icon { width: 56px; height: 56px; border-radius: 14px; background: var(--soft); display: grid; place-items: center; }
+.signin-icon svg { width: 28px; height: 28px; fill: none; stroke: var(--gold); stroke-width: 1.8; stroke-linecap: round; }
 .today-grid { display: grid; grid-template-columns: 1fr 1fr 2.4fr; gap: 28px; align-items: end; }
 .today { margin: 0; text-align: center; }
 .today .phone-flat { max-width: 240px; margin: 0 auto; }
@@ -189,6 +194,7 @@ h1, h2 { font-family: var(--serif); font-weight: 600; }
   .choice { grid-template-columns: 110px 1fr; padding: 16px; gap: 16px; }
   .hero-art { min-height: 280px; }
   .tamil-grid { gap: 10px; }
+  .signin-note { grid-template-columns: 1fr; padding: 18px; }
   .tamil-grid figcaption { font-size: 0.8rem; }
   .tamil-grid figcaption span[lang="ta"] { display: none; }
   .tamil-grid .phone-flat { border-width: 5px; border-radius: 16px; }
