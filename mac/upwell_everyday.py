@@ -462,6 +462,76 @@ def quran_wallpaper(category="quran"):
     return path if path.exists() else None
 
 
+SIGNIN_URL = "https://upwelltoday.duckdns.org/signin.html"
+
+
+def signed_in_user():
+    """The account saved after signing in, or None."""
+    return load_state().get("user")
+
+
+def sign_in(timeout=600):
+    """Signing in is required. Opens the website's sign-in page (Google or any email) in the browser
+    and waits, up to 10 minutes, for it to send the account back to a one-off address on this
+    computer (http://127.0.0.1:<port>/done). Saves and returns the account, or None."""
+    import http.server
+    import secrets
+    import time
+    import webbrowser
+
+    state_token = secrets.token_urlsafe(16)
+    result = {}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            url = urllib.parse.urlparse(self.path)
+            q = urllib.parse.parse_qs(url.query)
+            if url.path == "/done" and q.get("uid") and q.get("state", [""])[0] == state_token:
+                result.update(uid=q["uid"][0], email=q.get("email", [""])[0], name=q.get("name", [""])[0])
+                code, body = 200, ("<!DOCTYPE html><meta charset=utf-8><title>Upwell Everyday</title>"
+                                   "<body style='font-family:system-ui;text-align:center;padding:60px'>"
+                                   "<h2>You're signed in to Upwell Everyday</h2>"
+                                   "<p>You can close this tab. Your wallpaper is on its way.</p>")
+            else:
+                code, body = 404, "Not found"
+            self.send_response(code)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(body.encode("utf-8"))
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    server.timeout = 5
+    url = SIGNIN_URL + "?" + urllib.parse.urlencode({
+        "return": f"http://127.0.0.1:{server.server_port}/done", "state": state_token,
+        "app": platform.system().lower()})
+    print("Opening the sign-in page:", SIGNIN_URL)
+    webbrowser.open(url)
+    deadline = time.time() + timeout
+    try:
+        while not result and time.time() < deadline:
+            server.handle_request()
+    finally:
+        server.server_close()
+    if not result:
+        return None
+    DATA.mkdir(parents=True, exist_ok=True)
+    state = load_state()
+    state["user"] = {**result, "signed_in": dt.datetime.now().isoformat(timespec="seconds")}
+    STATE.write_text(json.dumps(state, indent=2))
+    print("Signed in as", result.get("email") or result.get("name"))
+    return state["user"]
+
+
+def sign_out():
+    state = load_state()
+    state.pop("user", None)
+    STATE.write_text(json.dumps(state, indent=2))
+    print("Signed out.")
+
+
 def main():
     DATA.mkdir(parents=True, exist_ok=True)
     if getattr(sys, "frozen", False):
@@ -472,6 +542,15 @@ def main():
         uninstall_agent()
         return
     install_agent()
+    if "--sign-out" in sys.argv:
+        sign_out()
+        return
+    if not signed_in_user():
+        notify("Sign in to Upwell Everyday to get your daily wallpaper.")
+        if not sign_in():
+            print("Not signed in, so the wallpaper wasn't changed. It will ask again next time.")
+            notify("Sign in to Upwell Everyday to get your daily wallpaper.")
+            return
     category = get_category(ask_now=getattr(sys, "frozen", False) and "--scheduled" not in sys.argv)
     target = quran_wallpaper(category) if category in ("quran", "quran-ta") else None
     if target is None:  # quotes, or no Quran wallpaper downloaded yet

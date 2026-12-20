@@ -16,6 +16,12 @@ You can change it later: on Android tap **Choose quotes or Quran ayah** in the a
 - From version 1.3.0, the Mac and Windows apps update themselves: once a day they check the latest GitHub release and install it in the background (it takes effect on the next run).
 - From version 1.4.0, the Android app updates itself too. Allow "Install unknown apps" for Upwell when asked; the first update needs one tap on **Update**, later ones install silently on Android 12 and newer.
 
+## Signing in
+
+From version 1.7.0 the apps ask people to sign in once, with Google or any email address, before the
+first wallpaper, so you know who uses Upwell Everyday. See [SIGN-IN.md](SIGN-IN.md) for how it works
+and how to set up Firebase.
+
 ## Download
 
 Get the latest installers from the [Releases page](https://github.com/shameerudeenbavasa-dotcom/UPwell-everyday/releases/latest):
