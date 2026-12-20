@@ -6,6 +6,7 @@ First choose what your wallpaper shows. The wallpapers are made a few days ahead
 
 - **Motivational quote:** the file is `iphone.jpg`
 - **Quran ayah** (one short ayah a day, in Arabic with its English translation): the file is `quran-iphone.jpg`
+- **Quran ayah with Tamil translation** (தமிழ், Jan Turst Foundation): the file is `quran-ta-iphone.jpg`
 
 To switch later, edit the shortcut and change the file name at the end of its **Text** action.
 
@@ -17,7 +18,7 @@ To switch later, edit the shortcut and change the file name at the end of its **
    ```
    https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily/
    ```
-   then, straight after the last `/`, tap **Formatted Date** above the keyboard, and finish with `/quran-iphone.jpg` (or `/iphone.jpg` for quotes). It reads like `.../daily/Formatted Date/quran-iphone.jpg`.
+   then, straight after the last `/`, tap **Formatted Date** above the keyboard, and finish with `/quran-iphone.jpg` (or `/quran-ta-iphone.jpg` for Tamil, or `/iphone.jpg` for quotes). It reads like `.../daily/Formatted Date/quran-iphone.jpg`.
 5. Search for **Get Contents of URL** and add it. It uses the Text automatically.
 6. Search for **Set Wallpaper Photo** (iOS 17 and later; on older iOS it's **Set Wallpaper**) and add it.
    - Tap the arrow on the action and choose **Lock Screen and Home Screen** (or just one if you prefer).

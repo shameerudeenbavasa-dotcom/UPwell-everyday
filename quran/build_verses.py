@@ -3,7 +3,8 @@
 
 Quran text is never typed by hand: it comes from the Tanzil Project (tanzil.net),
 whose Uthmani text is verified against the Madinah Mushaf, and the translation is
-Saheeh International as published by Tanzil. The same ayat are also fetched from the
+Saheeh International (English) and the Jan Turst Foundation (Tamil) as published by Tanzil.
+The same ayat are also fetched from the
 AlQuran.cloud API (which serves the same Tanzil editions) as an independent check,
 and every difference is printed so it can be looked at before merging.
 
@@ -21,10 +22,12 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 TRANSLATION_ID = "en.sahih"            # Tanzil / AlQuran.cloud id of the translation
 TRANSLATION_NAME = "Saheeh International"
+TAMIL_ID = "ta.tamil"                  # Tamil translation, offered as a choice in the apps
+TAMIL_NAME = "Jan Turst Foundation"
 TANZIL_TEXT = ("https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt-2"
                "&marks=true&sajdah=true&rub=false&tatweel=true&agree=true")
-TANZIL_TRANS = f"https://tanzil.net/trans/?transID={TRANSLATION_ID}&type=txt-2"
-CLOUD = "https://api.alquran.cloud/v1/ayah/{ref}/editions/quran-uthmani,{tid}"
+TANZIL_TRANS = "https://tanzil.net/trans/?transID={tid}&type=txt-2"
+CLOUD = "https://api.alquran.cloud/v1/ayah/{ref}/editions/quran-uthmani,{tid},{ta}"
 UA = {"User-Agent": "UpwellEveryday-verse-builder/1.0"}
 
 
@@ -69,19 +72,20 @@ def parse_tanzil(raw: bytes):
 def from_tanzil():
     try:
         ar, ar_notice = parse_tanzil(get(TANZIL_TEXT))
-        tr, tr_notice = parse_tanzil(get(TANZIL_TRANS))
+        tr, tr_notice = parse_tanzil(get(TANZIL_TRANS.format(tid=TRANSLATION_ID)))
+        ta, ta_notice = parse_tanzil(get(TANZIL_TRANS.format(tid=TAMIL_ID)))
         print("Tanzil: OK")
-        return ar, tr, ar_notice, tr_notice
+        return ar, tr, ar_notice, tr_notice, ta, ta_notice
     except Exception as e:
         print("Tanzil download failed:", repr(e))
         return None
 
 
 def from_cloud(wanted):
-    ar, tr, names = {}, {}, {}
+    ar, tr, ta, names = {}, {}, {}, {}
     try:
         for s, a in wanted:
-            data = json.loads(get(CLOUD.format(ref=f"{s}:{a}", tid=TRANSLATION_ID)))["data"]
+            data = json.loads(get(CLOUD.format(ref=f"{s}:{a}", tid=TRANSLATION_ID, ta=TAMIL_ID)))["data"]
             for ed in data:
                 if ed["numberInSurah"] != a or ed["surah"]["number"] != s:
                     raise ValueError(f"API answered {ed['surah']['number']}:{ed['numberInSurah']} for {s}:{a}")
@@ -90,10 +94,12 @@ def from_cloud(wanted):
                     ar[(s, a)] = ed["text"].strip()
                 elif ident == TRANSLATION_ID:
                     tr[(s, a)] = ed["text"].strip()
+                elif ident == TAMIL_ID:
+                    ta[(s, a)] = ed["text"].strip()
                 names[s] = (ed["surah"]["englishName"], ed["surah"]["name"])
             time.sleep(0.2)
         print("AlQuran.cloud: OK")
-        return ar, tr, names
+        return ar, tr, ta, names
     except Exception as e:
         print("AlQuran.cloud failed:", repr(e))
         return None
@@ -131,37 +137,42 @@ def main():
         sys.exit("No source could be reached; verses.json left as it was.")
     if not cloud:
         sys.exit("Surah names come from AlQuran.cloud, which could not be reached; try again later.")
-    c_ar, c_tr, names = cloud
+    c_ar, c_tr, c_ta, names = cloud
     differences, word_differences, warnings = [], [], []
     verses = []
     for s, a in wanted:
         ref = f"{s}:{a}"
         if tanzil:
-            arabic, translation = tanzil[0][(s, a)], tanzil[1][(s, a)]
+            arabic, translation, tamil = tanzil[0][(s, a)], tanzil[1][(s, a)], tanzil[4][(s, a)]
             if not same(arabic, c_ar[(s, a)]):
                 differences.append(f"{ref} Arabic differs:\n  tanzil: {arabic}\n  cloud:  {c_ar[(s, a)]}")
                 if letters(arabic) != letters(c_ar[(s, a)]):
                     word_differences.append(ref)
             if not same(translation, c_tr[(s, a)]):
                 differences.append(f"{ref} translation differs:\n  tanzil: {translation}\n  cloud:  {c_tr[(s, a)]}")
+            if not same(tamil, c_ta[(s, a)]):
+                differences.append(f"{ref} Tamil differs:\n  tanzil: {tamil}\n  cloud:  {c_ta[(s, a)]}")
         else:
-            arabic, translation = c_ar[(s, a)], c_tr[(s, a)]
+            arabic, translation, tamil = c_ar[(s, a)], c_tr[(s, a)], c_ta[(s, a)]
         warnings += fragment_warnings(ref, translation)
         verses.append({
             "ref": ref, "surah": s, "ayah": a,
             "surah_name": names[s][0], "surah_name_ar": names[s][1],
             "arabic": arabic, "translation": translation,
             "translation_words": len(translation.split()),
+            "translation_ta": tamil,
         })
     out = {
         "arabic_text": "Tanzil Quran Text (Uthmani), tanzil.net",
         "translation": f"{TRANSLATION_NAME} ({TRANSLATION_ID})",
+        "translation_ta": f"{TAMIL_NAME} ({TAMIL_ID})",
         "fetched_from": "tanzil.net" if tanzil else "api.alquran.cloud (Tanzil editions)",
         "checked_against": "api.alquran.cloud" if tanzil else "none (Tanzil unreachable)",
         "differences_in_marks": len(differences),
         "differences_in_words": word_differences,
         "tanzil_notice": tanzil[2] if tanzil else [],
         "translation_notice": tanzil[3] if tanzil else [],
+        "translation_ta_notice": tanzil[5] if tanzil else [],
         "verses": verses,
     }
     (HERE / "verses.json").write_text(json.dumps(out, ensure_ascii=False, indent=1) + "\n")
@@ -174,6 +185,7 @@ def main():
         print("WARNING", w)
     for v in verses:
         print(f"{v['ref']:>7} {v['translation_words']:>3}w  {v['translation']}")
+        print(f"{'':>12}{v['translation_ta']}")
 
 
 if __name__ == "__main__":

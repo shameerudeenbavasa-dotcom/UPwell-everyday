@@ -47,11 +47,15 @@ jobs:
             echo "needed=true" >> "$GITHUB_OUTPUT"; exit 0
           fi
           gh api "repos/${{ github.repository }}/git/trees/daily?recursive=1" --jq '.tree[].path' > have.txt 2>/dev/null || : > have.txt
+          # Once verses.json has the Tamil translation, a day also needs its Tamil Quran files.
+          QURAN_TXT=quran.txt
+          gh api "repos/${{ github.repository }}/contents/quran/verses.json?ref=${{ github.ref_name }}" \
+            -H "Accept: application/vnd.github.raw" 2>/dev/null | grep -q '"translation_ta":' && QURAN_TXT=quran-ta.txt
           q=""; r=""
           for n in 0 1 2 3; do
             D=$(TZ=Asia/Kolkata date -d "+$n day" +%F)
             grep -qx "$D/today.txt" have.txt || q="$q $D"
-            grep -qx "$D/quran.txt" have.txt || r="$r $D"
+            grep -qx "$D/$QURAN_TXT" have.txt || r="$r $D"
           done
           gh api "repos/${{ github.repository }}/contents/today.txt?ref=daily" --jq .content 2>/dev/null | base64 -d 2>/dev/null | head -1 > root.txt || true
           needed=false
@@ -84,7 +88,7 @@ jobs:
   quran:
     needs: check
     if: needs.check.outputs.quran_days != ''
-    runs-on: ubuntu-latest  # Amiri Quran font and Pango for the Arabic text
+    runs-on: ubuntu-latest  # Amiri Quran font and Pango for the Arabic text, Noto Serif Tamil
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -92,7 +96,7 @@ jobs:
           python-version: "3.12"
       - run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends fonts-hosny-amiri pango1.0-tools
+          sudo apt-get install -y -q --no-install-recommends fonts-hosny-amiri fonts-noto-core pango1.0-tools
           pip install pillow certifi
       - name: Make the Quran ayah wallpapers for the missing days
         env:
@@ -127,7 +131,8 @@ jobs:
           TODAY=$(TZ=Asia/Kolkata date +%F)
           mkdir -p new site
           git clone -q --depth 1 -b daily "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" prev || mkdir -p prev
-          FILES="today.jpg iphone.jpg today.txt quran.jpg quran-iphone.jpg quran-desktop.jpg quran.txt"
+          FILES="today.jpg iphone.jpg today.txt quran.jpg quran-iphone.jpg quran-desktop.jpg quran.txt
+                 quran-ta.jpg quran-ta-iphone.jpg quran-ta-desktop.jpg quran-ta.txt"
           for n in -1 0 1 2 3; do   # yesterday (for time zones behind India) to 3 days ahead
             D=$(TZ=Asia/Kolkata date -d "$TODAY $n day" +%F)
             mkdir -p "site/$D"

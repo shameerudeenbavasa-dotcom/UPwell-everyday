@@ -24,6 +24,10 @@ object Wallpaper {
 
     const val QUOTES = "quotes"
     const val QURAN = "quran"
+    const val QURAN_TA = "quran-ta"  // Quran ayah with Tamil translation
+
+    /** True for either Quran choice (English or Tamil translation). */
+    fun isQuran(ctx: Context): Boolean = category(ctx)?.startsWith(QURAN) == true
 
     /** The category chosen at setup, or null if not chosen yet (then quotes are shown). */
     fun category(ctx: Context): String? =
@@ -37,15 +41,28 @@ object Wallpaper {
     /** Downloads today's wallpaper and sets it on the home and lock screens. Returns its text. */
     fun apply(ctx: Context): String {
         val stamp = System.currentTimeMillis()
-        val quran = category(ctx) == QURAN
-        val name = if (quran) "quran" else "today"
+        val quran = isQuran(ctx)
+        // Tamil falls back to the English ayah until the Tamil wallpapers are published.
+        val names = when (category(ctx)) {
+            QURAN_TA -> listOf("quran-ta", "quran")
+            QURAN -> listOf("quran")
+            else -> listOf("today")
+        }
         // Today's folder (made days ahead), or the top-level files if that folder isn't there.
         val day = "$BASE/${LocalDate.now()}"
-        val (info, image) = try {
-            fetch("$day/$name.txt?t=$stamp") to fetch("$day/$name.jpg?t=$stamp")
-        } catch (e: Exception) {
-            fetch("$BASE/$name.txt?t=$stamp") to fetch("$BASE/$name.jpg?t=$stamp")
+        var found: Pair<ByteArray, ByteArray>? = null
+        var error: Exception? = null
+        loop@ for (name in names) {
+            for (base in listOf(day, BASE)) {
+                try {
+                    found = fetch("$base/$name.txt?t=$stamp") to fetch("$base/$name.jpg?t=$stamp")
+                    break@loop
+                } catch (e: Exception) {
+                    error = e
+                }
+            }
         }
+        val (info, image) = found ?: throw (error ?: IllegalStateException("No wallpaper found"))
         val lines = info.toString(Charsets.UTF_8).lines()
         val file = File(ctx.cacheDir, "today.jpg")
         file.writeBytes(image)
