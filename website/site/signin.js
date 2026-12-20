@@ -4,11 +4,10 @@
 // the account (Firebase user id, email and name) back to the app through the return address:
 //   http://127.0.0.1:<port>/done   the Mac and Windows apps, which listen on this computer only
 //   upwell://signed-in             the Android app
-//   site                           this website's iPhone setup (index.html#iphone)
 // Any other return address is refused, so the account is never sent anywhere else.
 (function () {
   var params = new URLSearchParams(location.search);
-  var ret = params.get("return") || "site";
+  var ret = params.get("return") || "";
   var state = params.get("state") || "";
   var msg = document.getElementById("msg");
 
@@ -17,7 +16,7 @@
     msg.className = "msg" + (isError ? " error" : "");
   }
 
-  var allowed = /^http:\/\/127\.0\.0\.1:\d{2,5}\/done$/.test(ret) || ret === "upwell://signed-in" || ret === "site";
+  var allowed = /^http:\/\/127\.0\.0\.1:\d{2,5}\/done$/.test(ret) || ret === "upwell://signed-in";
   if (!allowed) {
     say("This sign-in link isn't valid. Open Upwell Everyday and sign in from the app.", true);
     document.getElementById("form").hidden = true;
@@ -34,10 +33,6 @@
   auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 
   function finish(user) {
-    if (ret === "site") {
-      location.replace("index.html#iphone");
-      return;
-    }
     var q = new URLSearchParams({ uid: user.uid, email: user.email || "", name: user.displayName || "", state: state });
     var target = ret + "?" + q.toString();
     document.getElementById("form").hidden = true;
