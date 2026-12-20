@@ -132,6 +132,11 @@ h1, h2 { font-family: var(--serif); font-weight: 600; }
 .steps li::marker { color: var(--sunset); font-weight: 700; }
 .steps strong { color: var(--text); }
 
+.signin-gate { text-align: center; padding: 28px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--card-border); margin-bottom: 32px; }
+.signin-gate p { color: var(--muted); margin: 0 0 16px; }
+.signed-in-as { text-align: center; }
+[hidden] { display: none !important; }
+
 /* Footer */
 .footer {
   display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; align-items: center;

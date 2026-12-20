@@ -56,6 +56,32 @@
     });
   });
 
+  // iPhone links: once sign-in is set up (firebase-config.js filled in), only signed-in visitors see them.
+  var cfg = window.UPWELL_FIREBASE || {};
+  if (cfg.apiKey) {
+    var gated = document.querySelectorAll("[data-needs-signin]");
+    gated.forEach(function (el) { el.hidden = true; });
+    var load = function (src) {
+      return new Promise(function (ok, fail) {
+        var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = fail;
+        document.head.appendChild(s);
+      });
+    };
+    var sdk = "https://www.gstatic.com/firebasejs/10.14.1/";
+    load(sdk + "firebase-app-compat.js").then(function () { return load(sdk + "firebase-auth-compat.js"); })
+      .then(function () {
+        firebase.initializeApp(cfg);
+        firebase.auth().onAuthStateChanged(function (user) {
+          gated.forEach(function (el) { el.hidden = !user; });
+          document.getElementById("iphone-gate").hidden = !!user;
+          var who = document.getElementById("iphone-user");
+          who.hidden = !user;
+          if (user) who.textContent = "Signed in as " + (user.email || user.displayName) + ".";
+        });
+      })
+      .catch(function () { gated.forEach(function (el) { el.hidden = false; }); });
+  }
+
   var y = document.getElementById("year");
   if (y) y.textContent = String(new Date().getFullYear());
 })();

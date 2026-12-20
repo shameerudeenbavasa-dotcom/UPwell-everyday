@@ -203,7 +203,12 @@
   <section class="section iphone" id="iphone">
     <h2>Set it up on iPhone</h2>
     <p class="section-lead">Apple doesn't let apps change the wallpaper by themselves, so the built-in Shortcuts app does it. It takes about two minutes.</p>
-    <div class="link-pick">
+    <div class="signin-gate" id="iphone-gate" hidden>
+      <p>Sign in once with Google or your email to get your iPhone links.</p>
+      <a class="btn btn-primary" href="signin.html?return=site">Sign in</a>
+    </div>
+    <p class="signed-in-as small" id="iphone-user" hidden></p>
+    <div class="link-pick" data-needs-signin>
       <div class="link-card">
         <h3>Motivational quote</h3>
         <code id="link-quote">https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily/iphone.jpg</code>
@@ -220,7 +225,7 @@
         <button class="copy" data-copy="link-quran-ta">Copy link</button>
       </div>
     </div>
-    <div class="steps-grid">
+    <div class="steps-grid" data-needs-signin>
       <ol class="steps">
         <li><strong>Make the shortcut.</strong> Open Shortcuts, tap +, and name it Upwell Everyday.</li>
         <li>Add a <strong>Text</strong> action and paste the link you copied above.</li>
@@ -251,11 +256,12 @@
   </div>
   <div class="footer-credits">
     <p>Photos from <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>, credited on each wallpaper. Quran text from <a href="https://tanzil.net" target="_blank" rel="noopener">Tanzil.net</a>, translations by Saheeh International (English) and Jan Turst Foundation (Tamil).</p>
-    <p><a href="https://github.com/shameerudeenbavasa-dotcom/UPwell-everyday" target="_blank" rel="noopener">Upwell Everyday on GitHub</a></p>
+    <p><a href="https://github.com/shameerudeenbavasa-dotcom/UPwell-everyday" target="_blank" rel="noopener">Upwell Everyday on GitHub</a> · <a href="privacy.html">Privacy policy</a></p>
     <p>© <span id="year">2026</span> HMT SQUARE</p>
   </div>
 </footer>
 
+<script src="firebase-config.js"></script>
 <script src="app.js" defer></script>
 </body>
 </html>

@@ -3,6 +3,7 @@ package com.upwelleveryday.app
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -17,9 +18,12 @@ class MainActivity : Activity() {
     private lateinit var status: TextView
     private lateinit var button: Button
     private lateinit var subtitle: TextView
+    private lateinit var chooser: Button
+    private lateinit var version: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Account.handle(this, intent?.data)  // back from the sign-in page
         val dp = resources.displayMetrics.density
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -42,11 +46,13 @@ class MainActivity : Activity() {
             setOnClickListener { applyNow() }
         }
         root.addView(button)
-        root.addView(Button(this).apply {
+        chooser = Button(this).apply {
             text = "Choose quotes or Quran ayah (English or Tamil)"
             setOnClickListener { chooseCategory() }
-        })
-        root.addView(text("Version ${Updater.installedVersion(this)} · updates itself", 12f, false))
+        }
+        root.addView(chooser)
+        version = text("", 12f, false)
+        root.addView(version)
         setContentView(root)
 
         Wallpaper.schedule(this)
@@ -55,6 +61,11 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 1)
         }
         Thread { try { Updater.check(this) } catch (e: Exception) { } }.start()
+        if (!Account.isSignedIn(this)) {
+            showSignIn()
+            return
+        }
+        version.text = "Version ${Updater.installedVersion(this)} · updates itself\nSigned in as ${Account.label(this) ?: "you"}"
         showSubtitle()
         if (Wallpaper.category(this) == null) {
             chooseCategory()  // first run: ask what the daily wallpaper should show
@@ -101,6 +112,22 @@ class MainActivity : Activity() {
             }
             .setCancelable(false)
             .show()
+    }
+
+    /** Signing in is required before the first wallpaper. */
+    private fun showSignIn() {
+        subtitle.text = "A new 4K wallpaper with a motivational quote or a Quran ayah, every morning at 7:00."
+        status.text = "Sign in once with your Google account or any email to start."
+        chooser.visibility = android.view.View.GONE
+        version.text = "Version ${Updater.installedVersion(this)}"
+        button.text = "Sign in with Google or email"
+        button.setOnClickListener { Account.start(this) }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (Account.handle(this, intent.data)) recreate()
     }
 
     override fun onResume() { super.onResume(); Updater.foreground = true }
