@@ -2,6 +2,7 @@ package com.upwelleveryday.app
 
 import android.app.WallpaperManager
 import android.content.Context
+import android.content.Intent
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.Constraints
 import androidx.work.NetworkType
@@ -108,6 +109,12 @@ object Wallpaper {
 class DailyWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     override fun doWork(): Result {
         try { Updater.check(applicationContext) } catch (e: Exception) { /* try again tomorrow */ }
+        if (!Account.isSignedIn(applicationContext)) {  // signing in is required
+            val open = Intent(applicationContext, MainActivity::class.java)
+            Updater.notify(applicationContext, "Sign in to Upwell Everyday",
+                "Sign in once with Google or your email to keep getting a new wallpaper every morning.", open)
+            return Result.success()
+        }
         return try {
             Wallpaper.apply(applicationContext); Result.success()
         } catch (e: Exception) {
