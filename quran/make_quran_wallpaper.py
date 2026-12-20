@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Makes today's Quran wallpapers for Upwell Everyday: one short ayah a day.
 
-Each wallpaper shows the ayah in Arabic (Tanzil Uthmani text), its English translation
-(Saheeh International) and the surah and ayah number, over a nature photo.
+Each wallpaper shows the ayah in Arabic (Tanzil Uthmani text), its translation and the surah
+and ayah number, over a nature photo. Two sets are made from the same photos: English
+(Saheeh International) and Tamil (Jan Turst Foundation, set in Noto Serif Tamil).
 
 Run daily by GitHub Actions on Ubuntu, with the Amiri Quran font (fonts-hosny-amiri) and
 Pango's pango-view (pango1.0-tools) to lay out the Arabic: Pillow's own text drawing puts the
@@ -11,6 +12,7 @@ vowel marks too high above the letters. Writes into the output folder:
   quran-iphone.jpg   1290x2796 (iPhone Shortcut)
   quran-desktop.jpg  3840x2160 (Mac and Windows apps)
   quran.txt          date, Arabic, translation, reference, credit (one per line)
+  quran-ta.jpg, quran-ta-iphone.jpg, quran-ta-desktop.jpg, quran-ta.txt   the same with Tamil
 
 Usage: python quran/make_quran_wallpaper.py OUT_DIR [YYYY-MM-DD]
 """
@@ -35,6 +37,11 @@ from upwell_everyday import photo_bytes  # noqa: E402
 
 TIMEZONE = "Asia/Kolkata"
 SOURCE_CREDIT = "Quran text: Tanzil.net · Translation: Saheeh International"
+LANGUAGES = {  # file prefix, verses.json key, font, size against the English, source credit
+    "en": dict(prefix="quran", key="translation", font="Amiri", size=1.0, credit=SOURCE_CREDIT),
+    "ta": dict(prefix="quran-ta", key="translation_ta", font="Noto Serif Tamil", size=0.8,
+               credit="Quran text: Tanzil.net · Tamil translation: Jan Turst Foundation"),
+}
 ARABIC_LETTER = re.compile(r"[ء-يٮ-ۓەۺ-ۿ]")
 
 
@@ -100,16 +107,17 @@ def paste_with_shadow(img: Image.Image, piece: Image.Image, x: int, y: int, spre
     img.paste(piece, (x, y), alpha)
 
 
-def blocks(v, spec, scale):
+def blocks(v, spec, scale, lang):
     ar = block(arabic_text(v["arabic"]), "Amiri Quran", int(spec["ar"] * scale), spec["width"],
                "#FFFFFF", rtl=True)
-    tr = block(v["translation"], "Amiri", int(spec["tr"] * scale), spec["width"], "#F5F5F5")
+    tr = block(v[lang["key"]], lang["font"], int(spec["tr"] * scale * lang["size"]), spec["width"],
+               "#F5F5F5")
     ref = pango(f"Surah {v['surah_name']} {v['surah']}:{v['ayah']}", "Amiri Bold",
                 int(spec["ref"] * scale), spec["width"], "#EBD296")
     return ar, tr, ref, int(spec["gap"] * scale)
 
 
-def render(photo: Image.Image, v, spec, credit: str) -> Image.Image:
+def render(photo: Image.Image, v, spec, credit: str, lang=LANGUAGES["en"]) -> Image.Image:
     W, H = photo.size
     top, bottom = int(H * spec["top"]), int(H * spec["bottom"])
     band = Image.new("L", (W, H), 0)
@@ -119,7 +127,7 @@ def render(photo: Image.Image, v, spec, credit: str) -> Image.Image:
 
     scale = 1.0
     while True:  # shrink a little for the longer ayat until everything fits the band
-        ar, tr, ref, gap = blocks(v, spec, scale)
+        ar, tr, ref, gap = blocks(v, spec, scale, lang)
         height = ar.height + gap * 1.3 + tr.height + gap + ref.height
         if height <= (bottom - top) * 0.85 or scale < 0.5:
             break
@@ -132,7 +140,7 @@ def render(photo: Image.Image, v, spec, credit: str) -> Image.Image:
 
     # Small credits in the bottom-right corner: the Quran sources, and the photographer.
     yb = H - spec["margin"]
-    for text in [t for t in (credit, SOURCE_CREDIT) if t]:
+    for text in [t for t in (credit, lang["credit"]) if t]:
         piece = pango(text, "Amiri", spec["credit"], W, "#E6E6E6")
         yb -= piece.height
         paste_with_shadow(img, piece, W - spec["margin"] - piece.width, yb, 2)
@@ -153,27 +161,32 @@ def photo(seed: str, w: int, h: int):
 
 
 def main(out_dir="out", day=None):
-    if not shutil.which("pango-view") or "Amiri Quran" not in subprocess.run(
-            ["fc-list"], capture_output=True, text=True).stdout:
-        sys.exit("Needs pango-view and the Amiri fonts. On Ubuntu:"
-                 " sudo apt-get install pango1.0-tools fonts-hosny-amiri")
+    fonts = subprocess.run(["fc-list"], capture_output=True, text=True).stdout
+    if not shutil.which("pango-view") or "Amiri Quran" not in fonts or "Noto Serif Tamil" not in fonts:
+        sys.exit("Needs pango-view, the Amiri fonts and Noto Serif Tamil. On Ubuntu:"
+                 " sudo apt-get install pango1.0-tools fonts-hosny-amiri fonts-noto-core")
     today = day or dt.datetime.now(ZoneInfo(TIMEZONE)).date()
     v = verse_for(today, load_verses())
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
+    # Tamil only once verses.json has it (the "Quran verses" workflow fetches it from Tanzil).
+    langs = [lang for code, lang in LANGUAGES.items() if code == "en" or v.get(lang["key"])]
+    ref = f"Surah {v['surah_name']} {v['surah']}:{v['ayah']}"
 
     pic, credit = photo(f"upwell-quran-phone-{today}", 2160, 4680)
-    phone = render(pic, v, PHONE, credit)
-    phone.save(out / "quran.jpg", quality=90, optimize=True)  # baseline JPEG for iOS
-    phone.resize((1290, 2796), Image.LANCZOS).save(out / "quran-iphone.jpg", quality=92, optimize=True)
+    for lang in langs:
+        phone = render(pic, v, PHONE, credit, lang)
+        phone.save(out / f"{lang['prefix']}.jpg", quality=90, optimize=True)  # baseline JPEG for iOS
+        phone.resize((1290, 2796), Image.LANCZOS).save(
+            out / f"{lang['prefix']}-iphone.jpg", quality=92, optimize=True)
 
     pic, credit = photo(f"upwell-quran-desktop-{today}", 3840, 2160)
-    render(pic, v, DESKTOP, credit).save(out / "quran-desktop.jpg", quality=92, optimize=True)
-
-    ref = f"Surah {v['surah_name']} {v['surah']}:{v['ayah']}"
-    (out / "quran.txt").write_text(
-        f"{today.isoformat()}\n{v['arabic']}\n{v['translation']}\n{ref}\n{SOURCE_CREDIT}\n")
-    print(today, "-", ref, "-", v["translation"])
+    for lang in langs:
+        render(pic, v, DESKTOP, credit, lang).save(
+            out / f"{lang['prefix']}-desktop.jpg", quality=92, optimize=True)
+        (out / f"{lang['prefix']}.txt").write_text(
+            f"{today.isoformat()}\n{v['arabic']}\n{v[lang['key']]}\n{ref}\n{lang['credit']}\n")
+    print(today, "-", ref, "-", v["translation"], "- languages:", ", ".join(l["prefix"] for l in langs))
 
 
 if __name__ == "__main__":

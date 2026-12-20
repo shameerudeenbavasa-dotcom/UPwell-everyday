@@ -43,7 +43,7 @@ class MainActivity : Activity() {
         }
         root.addView(button)
         root.addView(Button(this).apply {
-            text = "Choose quotes or Quran ayah"
+            text = "Choose quotes or Quran ayah (English or Tamil)"
             setOnClickListener { chooseCategory() }
         })
         root.addView(text("Version ${Updater.installedVersion(this)} · updates itself", 12f, false))
@@ -69,22 +69,26 @@ class MainActivity : Activity() {
     }
 
     private fun label() =
-        if (Wallpaper.category(this) == Wallpaper.QURAN) "Today's ayah:" else "Today's quote:"
+        if (Wallpaper.isQuran(this)) "Today's ayah:" else "Today's quote:"
 
     private fun showSubtitle() {
-        subtitle.text = if (Wallpaper.category(this) == Wallpaper.QURAN)
+        subtitle.text = if (Wallpaper.isQuran(this))
             "A new 4K wallpaper with a short ayah of the Quran and its translation, every morning at 7:00." +
-                "\n\nQuran text: Tanzil.net · Translation: Saheeh International"
+                "\n\nQuran text: Tanzil.net · Translation: " +
+                (if (Wallpaper.category(this) == Wallpaper.QURAN_TA) "Jan Turst Foundation (Tamil)"
+                 else "Saheeh International")
         else "A new 4K wallpaper with a motivational quote, every morning at 7:00."
     }
 
-    /** Setup choice: motivational quotes, or one short Quran ayah a day with its translation. */
+    /** Setup choice: motivational quotes, or one short Quran ayah a day with its translation
+     *  in English or Tamil. */
     private fun chooseCategory() {
         val options = arrayOf(
             "Motivational quotes",
-            "Quran: one short ayah a day, in Arabic with English translation (Saheeh International)"
+            "Quran: one short ayah a day, in Arabic with English translation (Saheeh International)",
+            "Quran: one short ayah a day, in Arabic with Tamil translation (தமிழ் · Jan Turst Foundation)"
         )
-        val keys = arrayOf(Wallpaper.QUOTES, Wallpaper.QURAN)
+        val keys = arrayOf(Wallpaper.QUOTES, Wallpaper.QURAN, Wallpaper.QURAN_TA)
         val current = keys.indexOf(Wallpaper.category(this) ?: Wallpaper.QUOTES)
         var picked = current
         AlertDialog.Builder(this)

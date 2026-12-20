@@ -12,7 +12,8 @@
 # NOW (seconds since 1970) can be set to test the plan for another time.
 set -euo pipefail
 
-FILES="today.jpg iphone.jpg today.txt quran.jpg quran-iphone.jpg quran-desktop.jpg quran.txt"
+FILES="today.jpg iphone.jpg today.txt quran.jpg quran-iphone.jpg quran-desktop.jpg quran.txt
+       quran-ta.jpg quran-ta-iphone.jpg quran-ta-desktop.jpg quran-ta.txt"
 
 case "${1:-}" in
   plan)

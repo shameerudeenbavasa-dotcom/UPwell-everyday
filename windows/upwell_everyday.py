@@ -328,37 +328,56 @@ def check_for_update(force=False):
 
 
 DAILY = "https://raw.githubusercontent.com/shameerudeenbavasa-dotcom/UPwell-everyday/daily"
-CATEGORIES = ("quotes", "quran")
+CATEGORIES = ("quotes", "quran", "quran-ta")  # quran-ta: Quran ayah with Tamil translation
 QUESTION = ("What should your daily wallpaper show?\n\n"
-            "Quran ayah: one short verse of the Quran each day, in Arabic with its English "
-            "translation (Saheeh International), from Tanzil.net.\n\n"
+            "Quran ayah: one short verse of the Quran each day, in Arabic with its translation "
+            "in English (Saheeh International) or Tamil (Jan Turst Foundation), from Tanzil.net.\n\n"
             "Motivational quote: a quote from a well-known person.")
+LANGUAGE_QUESTION = ("Which translation should the Quran ayah show under the Arabic?\n\n"
+                     "English: Saheeh International\n"
+                     "Tamil (\u0ba4\u0bae\u0bbf\u0bb4\u0bcd): Jan Turst Foundation")
 
 
 def ask_category(current: str):
-    """Asks which category to show. Returns "quotes", "quran", or None if not answered."""
+    """Asks which category to show. Returns "quotes", "quran" (English translation),
+    "quran-ta" (Tamil translation), or None if not answered."""
     if platform.system() == "Darwin":
         q = QUESTION.replace('"', '\\"')
-        default = "Quran ayah" if current == "quran" else "Motivational quote"
+        labels = {"quotes": "Motivational quote", "quran": "Quran ayah: English",
+                  "quran-ta": "Quran ayah: Tamil"}
+        buttons = ", ".join(f'"{label}"' for label in labels.values())
+        default = labels.get(current, labels["quotes"])
         script = (f'display dialog "{q}" with title "Upwell Everyday" '
-                  f'buttons {{"Motivational quote", "Quran ayah"}} default button "{default}" '
-                  f'giving up after 600')
+                  f'buttons {{{buttons}}} default button "{default}" giving up after 600')
         r = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
         if "gave up:true" in r.stdout or "button returned:" not in r.stdout:
             return None
-        return "quran" if "button returned:Quran ayah" in r.stdout else "quotes"
+        for key, label in labels.items():
+            if f"button returned:{label}" in r.stdout:
+                return key
+        return None
     if platform.system() == "Windows":
         import ctypes
+
+        def ask(text, default_no):
+            flags = 0x04 | 0x20 | 0x40000 | 0x10000  # YESNO | ICONQUESTION | TOPMOST | SETFOREGROUND
+            if default_no:
+                flags |= 0x100  # DEFBUTTON2: "No" is the default
+            try:  # closes itself after 10 minutes, so a scheduled run is never stuck waiting
+                return ctypes.windll.user32.MessageBoxTimeoutW(0, text, "Upwell Everyday", flags, 0, 600_000)
+            except AttributeError:
+                return ctypes.windll.user32.MessageBoxW(0, text, "Upwell Everyday", flags)
+
         text = QUESTION.replace("Quran ayah:", "Yes = Quran ayah:").replace(
             "Motivational quote:", "No = Motivational quote:")
-        flags = 0x04 | 0x20 | 0x40000 | 0x10000  # YESNO | ICONQUESTION | TOPMOST | SETFOREGROUND
-        if current == "quotes":
-            flags |= 0x100  # DEFBUTTON2: "No" (quotes) is the default
-        try:  # closes itself after 10 minutes, so a scheduled run is never stuck waiting
-            r = ctypes.windll.user32.MessageBoxTimeoutW(0, text, "Upwell Everyday", flags, 0, 600_000)
-        except AttributeError:
-            r = ctypes.windll.user32.MessageBoxW(0, text, "Upwell Everyday", flags)
-        return {6: "quran", 7: "quotes"}.get(r)
+        r = ask(text, current == "quotes")
+        if r == 7:
+            return "quotes"
+        if r != 6:
+            return None
+        text = LANGUAGE_QUESTION.replace("English:", "Yes = English:").replace("Tamil (", "No = Tamil (")
+        r = ask(text, current == "quran-ta")
+        return {6: "quran", 7: "quran-ta"}.get(r)
     return None
 
 
@@ -384,13 +403,16 @@ def get_category(ask_now: bool) -> str:
     return current
 
 
-def quran_wallpaper():
-    """Today's Quran ayah wallpaper, made days ahead by GitHub Actions. Keeps the last one offline."""
+def quran_wallpaper(category="quran"):
+    """Today's Quran ayah wallpaper, made days ahead by GitHub Actions. Keeps the last one offline.
+    "quran-ta" is the Tamil translation; if it isn't published yet, the English one is used."""
     path = DATA / "quran.jpg"
     stamp = int(dt.datetime.now().timestamp())
+    today = dt.date.today().isoformat()
+    names = ["quran-ta-desktop", "quran-desktop"] if category == "quran-ta" else ["quran-desktop"]
     # Today's folder (made days ahead), or the top-level file if that folder isn't there.
-    for url in (f"{DAILY}/{dt.date.today().isoformat()}/quran-desktop.jpg?t={stamp}",
-                f"{DAILY}/quran-desktop.jpg?t={stamp}"):
+    urls = [u for n in names for u in (f"{DAILY}/{today}/{n}.jpg?t={stamp}", f"{DAILY}/{n}.jpg?t={stamp}")]
+    for url in urls:
         try:
             data = fetch(url, {"Cache-Control": "no-cache"})
             Image.open(io.BytesIO(data)).verify()
@@ -403,7 +425,7 @@ def quran_wallpaper():
 
 def main():
     category = get_category(ask_now=False)
-    target = quran_wallpaper() if category == "quran" else None
+    target = quran_wallpaper(category) if category in ("quran", "quran-ta") else None
     if target is None:  # quotes, or no Quran wallpaper downloaded yet
         today = dt.date.today()
         state = load_state()
