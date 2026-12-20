@@ -1,8 +1,9 @@
 # Hosting the Upwell Everyday website
 
 The website is the static page in [`site/`](site): `index.html`, `style.css`, `app.js` and `img/`.
-It needs no build step and no backend. The download buttons point to
-`releases/latest/download/...`, so they always give the newest release, and the
+It needs no build step and no backend. The download buttons are served from `downloads/` on the
+same server, which the update script in step 4 fills with the newest release's installers
+(until it has, they fall back to the GitHub release), and the
 "Today's wallpapers" section loads the images from the `daily` branch, so the page
 never needs editing when a new version or a new day comes.
 
@@ -67,17 +68,15 @@ sudo mkdir -p /var/www/upwell
 sudo rsync -a --delete /opt/upwell-src/website/site/ /var/www/upwell/
 ```
 
-To pick up later changes to the website by itself, once a day:
+Then install the update script and run it every hour. It copies the newest app installers
+from the latest GitHub release into `/var/www/upwell/downloads/` (only when there is a new
+version), so the download buttons are served from this server, and picks up website changes:
 
 ```bash
-sudo tee /usr/local/bin/upwell-site-update >/dev/null <<'EOF'
-#!/bin/sh
-set -e
-git -C /opt/upwell-src pull -q --ff-only
-rsync -a --delete /opt/upwell-src/website/site/ /var/www/upwell/
-EOF
-sudo chmod 755 /usr/local/bin/upwell-site-update
-echo '30 3 * * * root /usr/local/bin/upwell-site-update' | sudo tee /etc/cron.d/upwell-site >/dev/null
+sudo install -m 755 /opt/upwell-src/website/upwell-site-update.sh /usr/local/bin/upwell-site-update
+echo '17 * * * * root /usr/local/bin/upwell-site-update >/var/log/upwell-site-update.log 2>&1' | sudo tee /etc/cron.d/upwell-site >/dev/null
+sudo /usr/local/bin/upwell-site-update
+ls -lh /var/www/upwell/downloads
 ```
 
 ## 5. Add the Nginx site
@@ -128,6 +127,7 @@ version number in the Download section and today's wallpapers in the phone frame
   Oracle console, open the instance and check that its shape is marked **Always Free-eligible**
   (VM.Standard.A1.Flex within the free limits, or VM.Standard.E2.1.Micro). If it isn't, the website
   stops when the trial ends, along with anything else on that server.
-- **Updating the site:** merge the change into `main` on GitHub. The daily job in step 4 copies it
+- **Updating the site:** merge the change into `main` on GitHub. The hourly job in step 4 copies it
   to the server, or run `sudo /usr/local/bin/upwell-site-update` to do it at once.
-- **Downloads:** nothing to change on the server for a new release; the buttons follow the latest release.
+- **Downloads:** nothing to change on the server for a new release. Within an hour of all its
+  installers appearing on GitHub, the hourly job copies them to `/var/www/upwell/downloads/`.
