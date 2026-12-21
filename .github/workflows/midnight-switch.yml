@@ -6,11 +6,15 @@ name: Midnight wallpaper switch
 #
 # GitHub starts only a few of the scheduled runs, so they are tried every 5 minutes from 6:30 PM
 # to 12:25 AM India time. The first one that starts waits until midnight and makes the switch;
-# the others see it waiting and stop. A run after midnight switches straight away if needed.
+# the others see it waiting and stop. On some nights GitHub starts none of them (Dec 22), so
+# catch-up runs are tried every 15 minutes from 12:30 AM to 5:45 AM. A run after midnight
+# switches straight away if the top level still shows yesterday, and otherwise does nothing.
 
 on:
   schedule:
     - cron: "*/5 13-18 * * *"   # 13:00 to 18:55 UTC = 6:30 PM to 12:25 AM India time
+    - cron: "*/15 19-23 * * *"  # catch-up: 19:00 to 23:45 UTC = 12:30 AM to 5:15 AM India time
+    - cron: "0,15 0 * * *"      # catch-up: 00:00 and 00:15 UTC = 5:30 and 5:45 AM India time
   workflow_dispatch:
   pull_request:   # test run: plans and checks the switch on a copy, pushes nothing
     paths: [".github/workflows/midnight-switch.yml", ".github/scripts/midnight_switch.sh"]
@@ -60,6 +64,15 @@ jobs:
           DAY: ${{ steps.plan.outputs.day }}
           TEST: ${{ github.event_name == 'pull_request' }}
         run: |
+          # Most catch-up runs find the switch already made: check the dates without a clone.
+          top=""
+          for f in today.txt quran.txt quran-ta.txt; do
+            top="$top $(gh api "repos/$REPO/contents/$f?ref=daily" --jq .content 2>/dev/null | base64 -d 2>/dev/null | head -1)"
+          done
+          if [ "$top" = " $DAY $DAY $DAY" ]; then
+            echo "The top level already shows $DAY."
+            exit 0
+          fi
           url="https://x-access-token:${GH_TOKEN}@github.com/$REPO.git"
           for try in 1 2 3 4 5; do
             rm -rf daily
