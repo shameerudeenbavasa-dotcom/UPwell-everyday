@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://upwelltoday.duckdns.org/sitemap.xml
