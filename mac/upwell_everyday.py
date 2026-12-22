@@ -162,9 +162,7 @@ def photo_bytes(seed: str, w: int, h: int, timeout=60):
 
 def download_photo(seed: str):
     data, credit = photo_bytes(seed, W, H)
-    tmp = WEEK_DIR / "_dl.jpg"
-    tmp.write_bytes(data)
-    img = Image.open(tmp).convert("RGB")
+    img = Image.open(io.BytesIO(data)).convert("RGB")
     if img.size != (W, H):
         img = img.resize((W, H), Image.LANCZOS)
     return img, credit
@@ -206,13 +204,14 @@ def render(img: Image.Image, quote: str, author: str) -> Image.Image:
 
 
 def build_week(start: dt.date):
-    WEEK_DIR.mkdir(parents=True, exist_ok=True)
-    for old in WEEK_DIR.glob("*.jpg"):
-        old.unlink()
+    # Build in a separate folder, so a failed download leaves the current week untouched.
+    new_dir = DATA / "week.new"
+    shutil.rmtree(new_dir, ignore_errors=True)
+    new_dir.mkdir(parents=True)
     state = load_state()
     used = set(state.get("used_quotes", []))
-    pool = [q for q in QUOTES if q[0] not in used] or QUOTES[:]
-    if len(pool) < 7:
+    pool = [q for q in QUOTES if q[0] not in used]
+    if len(pool) < 7:  # all used: start a new cycle
         used, pool = set(), QUOTES[:]
     picks = random.sample(pool, 7)
     for i, (q, a) in enumerate(picks):
@@ -222,11 +221,26 @@ def build_week(start: dt.date):
         photo, credit = download_photo(seed)
         img = render(photo, q, a)
         draw_credit(img, credit, 40, 60)
-        img.save(WEEK_DIR / f"{day.isoformat()}.jpg", quality=93)
-    (WEEK_DIR / "_dl.jpg").unlink(missing_ok=True)
+        img.save(new_dir / f"{day.isoformat()}.jpg", quality=93)
+    WEEK_DIR.mkdir(parents=True, exist_ok=True)
+    for old in WEEK_DIR.glob("*.jpg"):
+        old.unlink()
+    for new in new_dir.glob("*.jpg"):
+        new.replace(WEEK_DIR / new.name)
+    shutil.rmtree(new_dir, ignore_errors=True)
     state["week_start"] = start.isoformat()
     state["used_quotes"] = sorted(used | {q for q, _ in picks})
     STATE.write_text(json.dumps(state, indent=2))
+
+
+def saved_wallpaper(today: dt.date):
+    """Used when a new week can't be downloaded: today's saved wallpaper, else one from the last
+    week (a different one each day), or None if nothing is saved."""
+    target = WEEK_DIR / f"{today.isoformat()}.jpg"
+    if target.exists():
+        return target
+    saved = sorted(WEEK_DIR.glob("20*.jpg"))
+    return saved[today.toordinal() % len(saved)] if saved else None
 
 
 def set_wallpaper(path: Path):
@@ -306,6 +320,7 @@ def check_for_update(force=False):
     today = dt.date.today().isoformat()
     if not force and state.get("update_checked") == today:
         return
+    DATA.mkdir(parents=True, exist_ok=True)
     state["update_checked"] = today
     STATE.write_text(json.dumps(state, indent=2))
     info = json.loads(fetch(f"https://api.github.com/repos/{REPO}/releases/latest",
@@ -545,6 +560,16 @@ def main():
     if "--sign-out" in sys.argv:
         sign_out()
         return
+    try:
+        update_wallpaper()
+    finally:  # even if the wallpaper failed, so a broken release can still be replaced by a fixed one
+        try:
+            check_for_update()
+        except Exception as e:
+            print("Update check failed:", repr(e))
+
+
+def update_wallpaper():
     if not signed_in_user():
         notify("Sign in to Upwell Everyday to get your daily wallpaper.")
         if not sign_in():
@@ -559,7 +584,13 @@ def main():
         start = dt.date.fromisoformat(state["week_start"]) if "week_start" in state else None
         target = WEEK_DIR / f"{today.isoformat()}.jpg"
         if "--refresh" in sys.argv or start is None or (today - start).days >= 7 or not target.exists():
-            build_week(today)
+            try:
+                build_week(today)
+            except Exception as e:
+                target = saved_wallpaper(today)
+                if target is None:
+                    raise
+                print("Couldn't download new wallpapers, using a saved one:", repr(e))
     # Copy to a new filename every run: macOS ignores a picture path it has already shown.
     out = DATA / f"current-{dt.datetime.now():%Y-%m-%d-%H%M%S}.jpg"
     for old in DATA.glob("current-*.jpg"):
@@ -569,11 +600,6 @@ def main():
     set_wallpaper(out)
     print("Wallpaper set:", out)
     notify("Today's wallpaper is set. A new one arrives every morning.")
-
-    try:
-        check_for_update()
-    except Exception as e:
-        print("Update check failed:", repr(e))
 
 
 if __name__ == "__main__":
